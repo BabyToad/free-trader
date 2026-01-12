@@ -1,0 +1,45 @@
+{
+  "name": "@free-trader/api",
+  "version": "0.1.0",
+  "description": "REST API and MCP server for Free Trader",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "freetrader-mcp": "./dist/mcp.js",
+    "freetrader-api": "./dist/http.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "import": "./dist/mcp.js"
+    },
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "import": "./dist/http.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts src/mcp.ts src/http.ts --format esm --dts --clean",
+    "dev": "tsup src/index.ts src/mcp.ts src/http.ts --format esm --dts --watch",
+    "start:mcp": "node dist/mcp.js",
+    "start:http": "node dist/http.js",
+    "test": "vitest",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@free-trader/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "fastify": "^4.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0"
+  }
+}

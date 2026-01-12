@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "free-trader": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "packages/api/dist/mcp.js"
+      ],
+      "env": {}
+    }
+  }
+}
