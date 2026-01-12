@@ -1,0 +1,28 @@
+{
+  "name": "free-trader",
+  "version": "0.1.0",
+  "description": "A free trader tycoon set in the Golden Triangle SWN setting",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel dev",
+    "cli": "pnpm --filter @free-trader/cli start",
+    "test": "vitest",
+    "lint": "eslint packages/*/src/**/*.ts",
+    "clean": "pnpm -r clean"
+  },
+  "keywords": [
+    "game",
+    "trading",
+    "tycoon",
+    "space",
+    "simulation"
+  ],
+  "author": "BabyToad",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}

@@ -1,0 +1,391 @@
+# Free Trader - Locations
+# The Golden Triangle sector
+
+systems:
+  - id: nusantara
+    name: Nusantara System
+    description: Heart of the Golden Triangle. Gas giant Ashtari with populated moons, plus an asteroid belt.
+
+  - id: arcadia
+    name: Arcadia
+    description: Narcos in space. Drug trade, casinos, plantation economy.
+
+  - id: zhourao
+    name: Zhourao
+    description: Mining world with competing city-states. Source of sipopa plants.
+
+  - id: maelstrom
+    name: Maelstrom
+    description: Gas giant with hidden pirate base. Dangerous but profitable.
+
+locations:
+  # ============================================================================
+  # NUSANTARA SYSTEM
+  # ============================================================================
+
+  # Ashtari Cloud (Gas Giant) and its moons
+  - id: javon
+    systemId: nusantara
+    name: Javon
+    description: Most populous moon. Earth-like, aquaculture economy. Cultural heart of local civilization.
+    type: moon
+    population: 9
+    techLevel: 3
+    lawLevel: 3
+    dockingFee: 50
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: golden_triangle_company
+    coordinates: { x: 100, y: 150 }
+    marketModifiers:
+      exports: [aquafarm_products, textiles]
+      imports: [machinery, electronics, precious_minerals]
+      volatility: 0.9
+
+  - id: lazuna
+    systemId: nusantara
+    name: Lazuna
+    description: Irregular moon with orbital shipyards. Industrial hub, skilled labor.
+    type: moon
+    population: 6
+    techLevel: 4
+    lawLevel: 3
+    dockingFee: 75
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: highbeam_multistellar
+    coordinates: { x: 130, y: 180 }
+    marketModifiers:
+      exports: [ship_parts, machinery]
+      imports: [ore, precious_minerals, fuel_cells]
+      volatility: 0.85
+
+  - id: serambi
+    systemId: nusantara
+    name: Serambi
+    description: Red mining moon. Precious mineral extraction. 12 Finger Guilds territory.
+    type: moon
+    population: 5
+    techLevel: 3
+    lawLevel: 2
+    dockingFee: 40
+    fuelAvailable: true
+    repairAvailable: false
+    dominantFaction: twelve_finger_guilds
+    coordinates: { x: 70, y: 130 }
+    marketModifiers:
+      exports: [precious_minerals, ore]
+      imports: [food, machinery, medical_supplies]
+      volatility: 1.0
+
+  # Asteroid Belt
+  - id: port_nusantara
+    systemId: nusantara
+    name: Port Nusantara
+    description: Major trading station in the belt. Golden Triangle Company headquarters.
+    type: station
+    population: 7
+    techLevel: 3
+    lawLevel: 4
+    dockingFee: 100
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: golden_triangle_company
+    coordinates: { x: 200, y: 100 }
+    marketModifiers:
+      exports: []
+      imports: [luxuries, spices, precious_minerals]
+      volatility: 0.8
+
+  - id: timara
+    systemId: nusantara
+    name: Timara
+    description: Belt settlement. Void botanist spices, hydrocarbons, exotic isotopes.
+    type: asteroid
+    population: 4
+    techLevel: 3
+    lawLevel: 2
+    dockingFee: 30
+    fuelAvailable: true
+    repairAvailable: false
+    dominantFaction: null
+    coordinates: { x: 180, y: 140 }
+    marketModifiers:
+      exports: [spices, exotic_isotopes, hydrocarbons]
+      imports: [machinery, electronics, food]
+      volatility: 1.1
+
+  - id: celeva
+    systemId: nusantara
+    name: Celeva
+    description: Grey cratered asteroid. Death cult presence. Precursor artifact access.
+    type: asteroid
+    population: 2
+    techLevel: 4
+    lawLevel: 1
+    dockingFee: 20
+    fuelAvailable: false
+    repairAvailable: false
+    dominantFaction: acolytes_brashkadesh
+    coordinates: { x: 220, y: 160 }
+    marketModifiers:
+      exports: [pretech]
+      imports: [medical_supplies, fuel_cells]
+      volatility: 1.3
+
+  # Other Nusantara locations
+  - id: tanjung_station
+    systemId: nusantara
+    name: Tanjung Station
+    description: 5th Legion headquarters. Law enforcement hub. Strict customs.
+    type: station
+    population: 4
+    techLevel: 4
+    lawLevel: 5
+    dockingFee: 150
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: fifth_legion
+    coordinates: { x: 50, y: 200 }
+    marketModifiers:
+      exports: [weapons]
+      imports: [food, luxuries]
+      volatility: 0.7
+
+  # ============================================================================
+  # ARCADIA
+  # ============================================================================
+
+  - id: haridasva
+    systemId: arcadia
+    name: Haridasva
+    description: Largest Arcadian settlement. Casinos, beaches, cartel territory.
+    type: planet
+    population: 8
+    techLevel: 3
+    lawLevel: 2
+    dockingFee: 60
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: haridasva_cartel
+    coordinates: { x: 400, y: 120 }
+    marketModifiers:
+      exports: [narcotics, luxuries]
+      imports: [electronics, weapons, medical_supplies]
+      volatility: 1.2
+
+  - id: plantagenia
+    systemId: arcadia
+    name: Plantagenia
+    description: Plantation world. Agricultural exports, debt slavery. Dark underbelly.
+    type: planet
+    population: 6
+    techLevel: 2
+    lawLevel: 1
+    dockingFee: 25
+    fuelAvailable: true
+    repairAvailable: false
+    dominantFaction: null
+    coordinates: { x: 430, y: 160 }
+    marketModifiers:
+      exports: [grain, livestock, slaves]
+      imports: [machinery, weapons]
+      volatility: 1.0
+
+  - id: fireland
+    systemId: arcadia
+    name: Fireland
+    description: Remote supply depot. Corsair and syndicate presence.
+    type: moon
+    population: 3
+    techLevel: 2
+    lawLevel: 1
+    dockingFee: 15
+    fuelAvailable: true
+    repairAvailable: false
+    dominantFaction: maelstrom_corsairs
+    coordinates: { x: 450, y: 100 }
+    marketModifiers:
+      exports: [weapons, narcotics]
+      imports: [fuel_cells, food, medical_supplies]
+      volatility: 1.4
+
+  # ============================================================================
+  # ZHOURAO
+  # ============================================================================
+
+  - id: zushan
+    systemId: zhourao
+    name: Zushan Sultanate
+    description: Mining city-state. Strict Islamic law, quality ore.
+    type: planet
+    population: 5
+    techLevel: 3
+    lawLevel: 4
+    dockingFee: 45
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: caliphate
+    coordinates: { x: 300, y: 300 }
+    marketModifiers:
+      exports: [ore, sipopa]
+      imports: [machinery, textiles, luxuries]
+      volatility: 0.9
+
+  - id: mianjin
+    systemId: zhourao
+    name: Mianjin Republic
+    description: Mining city-state. More liberal, Cathayan influence.
+    type: planet
+    population: 5
+    techLevel: 3
+    lawLevel: 3
+    dockingFee: 40
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: null
+    coordinates: { x: 330, y: 330 }
+    marketModifiers:
+      exports: [ore, sipopa]
+      imports: [electronics, luxuries, narcotics]
+      volatility: 1.0
+
+  # ============================================================================
+  # MAELSTROM
+  # ============================================================================
+
+  - id: maelstrom_station
+    systemId: maelstrom
+    name: Maelstrom Station
+    description: Highbeam Multistellar shipyard. Contested space, high risk.
+    type: station
+    population: 4
+    techLevel: 4
+    lawLevel: 2
+    dockingFee: 80
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: highbeam_multistellar
+    coordinates: { x: 150, y: 350 }
+    marketModifiers:
+      exports: [ship_parts]
+      imports: [ore, precious_minerals, fuel_cells]
+      volatility: 1.3
+
+  - id: corsair_haven
+    systemId: maelstrom
+    name: Corsair Haven
+    description: Hidden pirate base in gas giant atmosphere. Black market hub.
+    type: station
+    population: 3
+    techLevel: 3
+    lawLevel: 1
+    dockingFee: 0
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: maelstrom_corsairs
+    coordinates: { x: 120, y: 380 }
+    marketModifiers:
+      exports: [weapons, pretech]
+      imports: [narcotics, slaves, luxuries]
+      volatility: 1.5
+
+# Travel routes (base hours between locations)
+routes:
+  # Intra-Nusantara (short hops)
+  - from: javon
+    to: lazuna
+    baseHours: 24
+    fuelCost: 2
+    hazardLevel: 0.05
+
+  - from: javon
+    to: serambi
+    baseHours: 36
+    fuelCost: 3
+    hazardLevel: 0.05
+
+  - from: javon
+    to: port_nusantara
+    baseHours: 72
+    fuelCost: 5
+    hazardLevel: 0.1
+
+  - from: lazuna
+    to: serambi
+    baseHours: 24
+    fuelCost: 2
+    hazardLevel: 0.05
+
+  - from: lazuna
+    to: port_nusantara
+    baseHours: 48
+    fuelCost: 4
+    hazardLevel: 0.1
+
+  - from: port_nusantara
+    to: timara
+    baseHours: 36
+    fuelCost: 3
+    hazardLevel: 0.15
+
+  - from: port_nusantara
+    to: celeva
+    baseHours: 48
+    fuelCost: 4
+    hazardLevel: 0.2
+
+  - from: port_nusantara
+    to: tanjung_station
+    baseHours: 96
+    fuelCost: 7
+    hazardLevel: 0.05
+
+  - from: timara
+    to: celeva
+    baseHours: 24
+    fuelCost: 2
+    hazardLevel: 0.15
+
+  # Inter-system routes (longer, riskier)
+  - from: port_nusantara
+    to: haridasva
+    baseHours: 168
+    fuelCost: 12
+    hazardLevel: 0.2
+
+  - from: port_nusantara
+    to: zushan
+    baseHours: 168
+    fuelCost: 12
+    hazardLevel: 0.15
+
+  - from: port_nusantara
+    to: maelstrom_station
+    baseHours: 120
+    fuelCost: 10
+    hazardLevel: 0.3
+
+  - from: haridasva
+    to: plantagenia
+    baseHours: 48
+    fuelCost: 4
+    hazardLevel: 0.1
+
+  - from: haridasva
+    to: fireland
+    baseHours: 72
+    fuelCost: 6
+    hazardLevel: 0.25
+
+  - from: zushan
+    to: mianjin
+    baseHours: 36
+    fuelCost: 3
+    hazardLevel: 0.1
+
+  - from: maelstrom_station
+    to: corsair_haven
+    baseHours: 24
+    fuelCost: 3
+    hazardLevel: 0.4

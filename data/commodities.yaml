@@ -1,0 +1,178 @@
+# Free Trader - Commodities
+# Base prices in CGC (Counters Guild Credits)
+
+commodities:
+  # Food & Agriculture
+  - id: grain
+    name: Grain
+    description: Basic foodstuffs from agricultural worlds
+    basePrice: 50
+    volumePerUnit: 1
+    illegal: false
+    category: food
+
+  - id: aquafarm_products
+    name: Aquafarm Products
+    description: Javon specialty - fish, algae, cultured proteins
+    basePrice: 80
+    volumePerUnit: 1
+    illegal: false
+    category: food
+
+  - id: livestock
+    name: Livestock
+    description: Living animals for food or breeding
+    basePrice: 200
+    volumePerUnit: 4
+    illegal: false
+    category: food
+
+  # Minerals & Raw Materials
+  - id: ore
+    name: Ore
+    description: Raw metal ores for refining
+    basePrice: 30
+    volumePerUnit: 2
+    illegal: false
+    category: minerals
+
+  - id: precious_minerals
+    name: Precious Minerals
+    description: Serambi specialty - rare ores for advanced tech
+    basePrice: 500
+    volumePerUnit: 1
+    illegal: false
+    category: minerals
+
+  - id: hydrocarbons
+    name: Hydrocarbons
+    description: Petrochemicals and organic compounds
+    basePrice: 75
+    volumePerUnit: 2
+    illegal: false
+    category: minerals
+
+  # Manufactured Goods
+  - id: machinery
+    name: Machinery
+    description: Industrial equipment and tools
+    basePrice: 300
+    volumePerUnit: 3
+    illegal: false
+    category: manufactured
+
+  - id: electronics
+    name: Electronics
+    description: Consumer and industrial electronics
+    basePrice: 400
+    volumePerUnit: 1
+    illegal: false
+    category: manufactured
+
+  - id: textiles
+    name: Textiles
+    description: Fabrics and clothing
+    basePrice: 100
+    volumePerUnit: 1
+    illegal: false
+    category: manufactured
+
+  - id: ship_parts
+    name: Ship Parts
+    description: Lazuna specialty - starship components
+    basePrice: 600
+    volumePerUnit: 2
+    illegal: false
+    category: manufactured
+
+  # Luxury Goods
+  - id: spices
+    name: Void Botanist Spices
+    description: Timara specialty - exotic spices with unique properties
+    basePrice: 800
+    volumePerUnit: 0.5
+    illegal: false
+    category: luxury
+
+  - id: art
+    name: Art & Antiquities
+    description: Cultural artifacts and fine art
+    basePrice: 1000
+    volumePerUnit: 1
+    illegal: false
+    category: luxury
+
+  - id: luxuries
+    name: Luxury Goods
+    description: High-end consumer goods
+    basePrice: 500
+    volumePerUnit: 1
+    illegal: false
+    category: luxury
+
+  # Fuel & Energy
+  - id: fuel_cells
+    name: Fuel Cells
+    description: Standard starship fuel
+    basePrice: 100
+    volumePerUnit: 1
+    illegal: false
+    category: fuel
+
+  - id: exotic_isotopes
+    name: Exotic Isotopes
+    description: Timara specialty - rare isotopes for spike drives
+    basePrice: 2000
+    volumePerUnit: 0.5
+    illegal: false
+    category: fuel
+
+  # Technology
+  - id: pretech
+    name: Pretech Artifacts
+    description: Rare Mandate-era technology
+    basePrice: 5000
+    volumePerUnit: 1
+    illegal: false
+    category: tech
+
+  - id: medical_supplies
+    name: Medical Supplies
+    description: Pharmaceuticals and medical equipment
+    basePrice: 350
+    volumePerUnit: 1
+    illegal: false
+    category: tech
+
+  # Contraband
+  - id: narcotics
+    name: Narcotics
+    description: Arcadia specialty - various controlled substances
+    basePrice: 1500
+    volumePerUnit: 0.5
+    illegal: true
+    category: contraband
+
+  - id: sipopa
+    name: Sipopa Extract
+    description: Zhourao psychoactive - creates artificial psykers
+    basePrice: 3000
+    volumePerUnit: 0.25
+    illegal: true
+    category: contraband
+
+  - id: weapons
+    name: Weapons
+    description: Military-grade armaments
+    basePrice: 800
+    volumePerUnit: 1
+    illegal: true
+    category: contraband
+
+  - id: slaves
+    name: "Indentured Contracts"
+    description: Human trafficking disguised as labor contracts
+    basePrice: 2000
+    volumePerUnit: 4
+    illegal: true
+    category: contraband

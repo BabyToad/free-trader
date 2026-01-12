@@ -1,0 +1,475 @@
+/**
+ * Free Trader - Core Type Definitions
+ *
+ * All game state and command types. The core simulation has no I/O dependencies.
+ */
+
+// ============================================================================
+// TIME & SIMULATION
+// ============================================================================
+
+/** Game time in hours since epoch (year 3200, start of game) */
+export type GameTime = number;
+
+/** Simulation speed: 0=paused, 1=normal, 2=fast, 3=fastest */
+export type GameSpeed = 0 | 1 | 2 | 3;
+
+/** Seed for deterministic random number generation */
+export type RandomSeed = number;
+
+// ============================================================================
+// CURRENCY & ECONOMY
+// ============================================================================
+
+/** Currency codes used in the Golden Triangle */
+export type CurrencyCode =
+  | 'CGC'   // Counters Guild Credit (baseline)
+  | 'ND'    // Nusantaran Dinar
+  | 'DM'    // Dual Monarchy Mark
+  | 'CY'    // Cathay Yuan
+  | 'CR'    // Caliphate Riyal
+  | 'IP';   // Ispanian Peso
+
+/** Exchange rates relative to CGC (1 CGC = baseline) */
+export interface ExchangeRates {
+  CGC: 1;
+  ND: number;   // 1 ND = 1 CGC
+  DM: number;   // 1 DM = 10 CGC (high value)
+  CY: number;   // 1 CY = 5 CGC
+  CR: number;   // 1 CR = 2 CGC
+  IP: number;   // 2 IP = 1 CGC (low value)
+}
+
+/** Money amount with currency */
+export interface Money {
+  amount: number;
+  currency: CurrencyCode;
+}
+
+/** Commodity types tradeable in the sector */
+export type CommodityId = string;
+
+export interface Commodity {
+  id: CommodityId;
+  name: string;
+  description: string;
+  basePrice: number;        // Base price in CGC
+  volumePerUnit: number;    // Cargo space per unit
+  illegal: boolean;         // Requires smuggling
+  category: CommodityCategory;
+}
+
+export type CommodityCategory =
+  | 'food'
+  | 'minerals'
+  | 'manufactured'
+  | 'luxury'
+  | 'fuel'
+  | 'tech'
+  | 'contraband';
+
+// ============================================================================
+// LOCATIONS & GALAXY
+// ============================================================================
+
+export type LocationId = string;
+export type SystemId = string;
+
+export interface StarSystem {
+  id: SystemId;
+  name: string;
+  description: string;
+  locations: LocationId[];
+}
+
+export interface Location {
+  id: LocationId;
+  systemId: SystemId;
+  name: string;
+  description: string;
+  type: LocationType;
+  population: number;         // Relative scale 1-10
+  techLevel: number;          // 1-5 (postech to pretech)
+  lawLevel: number;           // 1-5 (lawless to strict)
+  dockingFee: number;         // CGC per day
+  fuelAvailable: boolean;
+  repairAvailable: boolean;
+  marketModifiers: MarketModifiers;
+  dominantFaction?: FactionId;
+  coordinates: { x: number; y: number }; // For display
+}
+
+export type LocationType =
+  | 'planet'
+  | 'moon'
+  | 'station'
+  | 'asteroid'
+  | 'gas_giant';
+
+/** Price modifiers for this location */
+export interface MarketModifiers {
+  /** Commodities produced here (lower prices) */
+  exports: CommodityId[];
+  /** Commodities in demand here (higher prices) */
+  imports: CommodityId[];
+  /** Price variance multiplier (0.8 = stable, 1.2 = volatile) */
+  volatility: number;
+}
+
+/** Travel route between locations */
+export interface TravelRoute {
+  from: LocationId;
+  to: LocationId;
+  baseHours: number;          // Travel time in hours
+  fuelCost: number;           // Fuel units consumed
+  hazardLevel: number;        // 0-1, chance of encounter
+}
+
+// ============================================================================
+// SHIPS & CREW
+// ============================================================================
+
+export type ShipId = string;
+export type CrewId = string;
+
+export interface ShipClass {
+  id: string;
+  name: string;
+  description: string;
+  cargoCapacity: number;      // Cargo units
+  fuelCapacity: number;       // Fuel units
+  crewMin: number;            // Minimum crew to operate
+  crewMax: number;            // Maximum crew capacity
+  hullPoints: number;         // Damage capacity
+  speed: number;              // Travel time multiplier (1.0 = normal)
+  basePrice: number;          // Purchase price in CGC
+  maintenanceCost: number;    // CGC per day
+}
+
+export interface Ship {
+  id: ShipId;
+  name: string;
+  classId: string;
+  ownerId: string;            // Player or NPC
+
+  // Current state
+  hull: number;               // Current hull points
+  fuel: number;               // Current fuel
+  cargo: CargoHold;
+  crew: CrewId[];
+
+  // Location
+  locationId: LocationId | null;  // null if in transit
+  docked: boolean;
+
+  // Travel
+  travelRoute?: ActiveTravel;
+}
+
+export interface CargoHold {
+  capacity: number;
+  used: number;
+  items: CargoItem[];
+}
+
+export interface CargoItem {
+  commodityId: CommodityId;
+  quantity: number;
+  purchasePrice: number;      // What we paid per unit
+  purchaseLocation: LocationId;
+}
+
+export interface ActiveTravel {
+  from: LocationId;
+  to: LocationId;
+  departedAt: GameTime;
+  arrivesAt: GameTime;
+}
+
+export interface CrewMember {
+  id: CrewId;
+  name: string;
+  role: CrewRole;
+  skill: number;              // 1-5
+  loyalty: number;            // 0-100
+  wage: number;               // CGC per day
+  hiredAt: GameTime;
+}
+
+export type CrewRole =
+  | 'captain'
+  | 'pilot'
+  | 'engineer'
+  | 'gunner'
+  | 'medic'
+  | 'cargo_master'
+  | 'general';
+
+// ============================================================================
+// FACTIONS
+// ============================================================================
+
+export type FactionId = string;
+
+export interface Faction {
+  id: FactionId;
+  name: string;
+  description: string;
+  type: FactionType;
+  headquarters?: LocationId;
+
+  /** Price modifier when trading in their territory */
+  tradeModifier: number;      // 0.9 = 10% discount, 1.1 = 10% markup
+
+  /** Relationship with other factions (-100 to 100) */
+  relationships: Record<FactionId, number>;
+}
+
+export type FactionType =
+  | 'great_power'
+  | 'trading_company'
+  | 'criminal'
+  | 'military'
+  | 'religious'
+  | 'mercenary'
+  | 'local';
+
+/** Player's standing with a faction */
+export interface FactionReputation {
+  factionId: FactionId;
+  reputation: number;         // -100 (hostile) to 100 (allied)
+  lastInteraction: GameTime;
+}
+
+// ============================================================================
+// PLAYER & COMPANY
+// ============================================================================
+
+export interface PlayerCompany {
+  name: string;
+  credits: number;            // CGC balance
+  ships: ShipId[];
+  crew: CrewMember[];
+  reputation: FactionReputation[];
+
+  /** If bankrupt, player works as crew */
+  employedAs?: {
+    shipId: ShipId;
+    role: CrewRole;
+    wage: number;
+    employer: string;         // NPC company name
+  };
+
+  /** Statistics */
+  stats: PlayerStats;
+}
+
+export interface PlayerStats {
+  totalProfits: number;
+  totalLosses: number;
+  tradesCompleted: number;
+  distanceTraveled: number;   // In hours
+  crewHired: number;
+  crewFired: number;
+  shipsBought: number;
+  shipsSold: number;
+  timesGoneBankrupt: number;
+}
+
+// ============================================================================
+// MARKETS
+// ============================================================================
+
+export interface MarketState {
+  /** Current prices at each location */
+  prices: Record<LocationId, Record<CommodityId, number>>;
+
+  /** Supply levels affecting prices (0-1) */
+  supply: Record<LocationId, Record<CommodityId, number>>;
+
+  /** Demand levels affecting prices (0-1) */
+  demand: Record<LocationId, Record<CommodityId, number>>;
+
+  /** Last time prices were updated */
+  lastUpdate: GameTime;
+}
+
+// ============================================================================
+// EVENTS
+// ============================================================================
+
+export type EventId = string;
+
+export interface GameEvent {
+  id: EventId;
+  type: EventType;
+  title: string;
+  description: string;
+  triggeredAt: GameTime;
+  expiresAt?: GameTime;
+
+  /** Effects applied when event triggers */
+  effects: EventEffect[];
+
+  /** Choices player can make (if interactive) */
+  choices?: EventChoice[];
+}
+
+export type EventType =
+  | 'news'              // Sector news, no action needed
+  | 'market'            // Price changes
+  | 'encounter'         // During travel
+  | 'faction'           // Faction-related
+  | 'personal'          // Crew/ship related
+  | 'opportunity';      // Time-limited offers
+
+export interface EventEffect {
+  type: EventEffectType;
+  target: string;
+  value: number | string;
+}
+
+export type EventEffectType =
+  | 'price_change'
+  | 'reputation_change'
+  | 'credits_change'
+  | 'cargo_damage'
+  | 'hull_damage'
+  | 'crew_morale';
+
+export interface EventChoice {
+  id: string;
+  text: string;
+  effects: EventEffect[];
+  requirements?: ChoiceRequirement[];
+}
+
+export interface ChoiceRequirement {
+  type: 'credits' | 'reputation' | 'cargo' | 'crew_skill';
+  target: string;
+  minimum: number;
+}
+
+// ============================================================================
+// GAME LOG
+// ============================================================================
+
+export interface LogEntry {
+  time: GameTime;
+  type: LogEntryType;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export type LogEntryType =
+  | 'trade'
+  | 'travel'
+  | 'event'
+  | 'crew'
+  | 'finance'
+  | 'system';
+
+// ============================================================================
+// GAME STATE
+// ============================================================================
+
+export interface GameState {
+  /** Game metadata */
+  version: string;
+  seed: RandomSeed;
+  createdAt: Date;
+
+  /** Current simulation state */
+  time: GameTime;
+  speed: GameSpeed;
+  paused: boolean;
+
+  /** World */
+  systems: Record<SystemId, StarSystem>;
+  locations: Record<LocationId, Location>;
+  routes: TravelRoute[];
+  factions: Record<FactionId, Faction>;
+  commodities: Record<CommodityId, Commodity>;
+  shipClasses: Record<string, ShipClass>;
+
+  /** Economy */
+  markets: MarketState;
+  exchangeRates: ExchangeRates;
+
+  /** NPCs */
+  npcShips: Record<ShipId, Ship>;
+
+  /** Player */
+  player: PlayerCompany;
+  playerShip: Ship | null;    // Active ship (null if working as crew)
+
+  /** Events */
+  activeEvents: GameEvent[];
+  eventHistory: GameEvent[];
+
+  /** Log */
+  log: LogEntry[];
+}
+
+// ============================================================================
+// COMMANDS
+// ============================================================================
+
+/** All possible game commands */
+export type Command =
+  | { type: 'buy'; commodity: CommodityId; quantity: number }
+  | { type: 'sell'; commodity: CommodityId; quantity: number }
+  | { type: 'travel'; destination: LocationId }
+  | { type: 'dock' }
+  | { type: 'undock' }
+  | { type: 'refuel'; amount: number }
+  | { type: 'repair' }
+  | { type: 'hire'; role: CrewRole; name?: string }
+  | { type: 'fire'; crewId: CrewId }
+  | { type: 'rename_ship'; name: string }
+  | { type: 'buy_ship'; classId: string; name: string }
+  | { type: 'sell_ship'; shipId: ShipId }
+  | { type: 'wait'; hours: number }
+  | { type: 'set_speed'; speed: GameSpeed }
+  | { type: 'pause' }
+  | { type: 'resume' }
+  | { type: 'respond_event'; eventId: EventId; choiceId: string }
+  | { type: 'save'; slot: string }
+  | { type: 'load'; slot: string }
+  | { type: 'new_game'; seed?: RandomSeed };
+
+/** Result of executing a command */
+export interface CommandResult {
+  success: boolean;
+  message: string;
+  error?: string;
+
+  /** Log entries generated by this command */
+  logs?: LogEntry[];
+
+  /** Events triggered by this command */
+  events?: GameEvent[];
+}
+
+// ============================================================================
+// QUERIES (for API/CLI)
+// ============================================================================
+
+export type QueryPath =
+  | 'state'
+  | 'player'
+  | 'player.credits'
+  | 'player.ships'
+  | 'player.crew'
+  | 'player.reputation'
+  | 'ship'
+  | 'ship.cargo'
+  | 'ship.fuel'
+  | 'location'
+  | 'market'
+  | `market.${LocationId}`
+  | 'factions'
+  | 'events'
+  | 'log'
+  | 'time'
+  | 'routes';

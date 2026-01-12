@@ -1,0 +1,170 @@
+# Free Trader - Factions
+# The 29 factions of the Golden Triangle (starting subset)
+
+factions:
+  # ============================================================================
+  # MAJOR TRADING/CORPORATE
+  # ============================================================================
+
+  - id: golden_triangle_company
+    name: Golden Triangle Trading Company
+    description: Caliphate-chartered monopoly. Controls all legal sector trade from Port Nusantara.
+    type: trading_company
+    headquarters: port_nusantara
+    tradeModifier: 0.95  # Slight discount in their territory
+
+  - id: counters_guild
+    name: Counters Guild
+    description: Banking and currency network. CGC is their creation. Shadow repositories.
+    type: trading_company
+    headquarters: null
+    tradeModifier: 1.0
+
+  - id: highbeam_multistellar
+    name: Highbeam Multistellar
+    description: Shipyard operator at Maelstrom and Lazuna. Ship sales and repairs.
+    type: trading_company
+    headquarters: lazuna
+    tradeModifier: 0.9  # Good deals on ship stuff
+
+  - id: twelve_finger_guilds
+    name: 12 Finger Guilds
+    description: Mining cartel from Serambi. Precious mineral monopoly. Ruthless enforcers.
+    type: trading_company
+    headquarters: serambi
+    tradeModifier: 1.1  # Markup, they control supply
+
+  # ============================================================================
+  # GREAT POWERS (distant but influential)
+  # ============================================================================
+
+  - id: caliphate
+    name: Al-Dahabian Caliphate
+    description: Theocratic state. Sharia law, bio-engineered Janissary forces. Chartered the GTTC.
+    type: great_power
+    headquarters: null
+    tradeModifier: 1.0
+
+  - id: dual_monarchy
+    name: Anglois Dual Monarchy
+    description: Constitutional monarchy, naval power. Licensed privateers.
+    type: great_power
+    headquarters: null
+    tradeModifier: 1.05
+
+  - id: cathay
+    name: Cathayan Empire
+    description: Mercenary companies, cultural influence. Strong in Zhourao.
+    type: great_power
+    headquarters: null
+    tradeModifier: 0.95
+
+  - id: ispanian
+    name: Ispanian Federacion
+    description: Emphasizes cybernetics. Declining empire but still present.
+    type: great_power
+    headquarters: null
+    tradeModifier: 1.1  # Weak currency = higher prices
+
+  # ============================================================================
+  # CRIMINAL SYNDICATES
+  # ============================================================================
+
+  - id: ashen_knives
+    name: Ashen Knives
+    description: Javon-based vice syndicate. Drugs, gambling, pleasure houses. Once lean, now decadent.
+    type: criminal
+    headquarters: javon
+    tradeModifier: 0.85  # Good black market deals
+
+  - id: haridasva_cartel
+    name: Haridasva Cartel
+    description: Arcadia drug cartel. "Silver or lead" philosophy. Seeking legitimization.
+    type: criminal
+    headquarters: haridasva
+    tradeModifier: 0.8  # Excellent drug prices
+
+  - id: union_triad
+    name: Union Triad
+    description: Triad running society houses and human trafficking. Discovered sipopa distillation.
+    type: criminal
+    headquarters: null
+    tradeModifier: 0.85
+
+  - id: maelstrom_corsairs
+    name: Maelstrom Corsairs
+    description: Pirate fleet led by Alanda "Banshee" Ryle. Hidden base in the gas giant.
+    type: criminal
+    headquarters: corsair_haven
+    tradeModifier: 0.75  # Stolen goods are cheap
+
+  - id: cobalt_syndicate
+    name: Cobalt Syndicate
+    description: Labor union controlling Maelstrom shipyard berths. Anti-colonial, mixed legal/criminal.
+    type: criminal
+    headquarters: maelstrom_station
+    tradeModifier: 0.9
+
+  # ============================================================================
+  # MILITARY/LAW ENFORCEMENT
+  # ============================================================================
+
+  - id: fifth_legion
+    name: 5th Legion
+    description: Mandate-descended remnant fleet. Law enforcement off-planet. Internal purge underway.
+    type: military
+    headquarters: tanjung_station
+    tradeModifier: 1.15  # Military markup
+
+  # ============================================================================
+  # RELIGIOUS/MYSTICAL
+  # ============================================================================
+
+  - id: acolytes_brashkadesh
+    name: Acolytes of Brashkadesh
+    description: Worshippers of an AI/god entity. Ideological opposition to crime syndicates.
+    type: religious
+    headquarters: celeva
+    tradeModifier: 1.0
+
+# Starting reputation with factions (0 = neutral, -100 to 100 scale)
+defaultReputation:
+  golden_triangle_company: 0
+  counters_guild: 0
+  highbeam_multistellar: 0
+  twelve_finger_guilds: 0
+  caliphate: 0
+  dual_monarchy: 0
+  cathay: 0
+  ispanian: 0
+  ashen_knives: 0
+  haridasva_cartel: 0
+  union_triad: 0
+  maelstrom_corsairs: -20  # Pirates start unfriendly
+  cobalt_syndicate: 0
+  fifth_legion: 10  # Slight positive, you're not a criminal... yet
+  acolytes_brashkadesh: 0
+
+# Faction relationships affect how acting for one affects standing with another
+factionRelationships:
+  # Legion vs criminals
+  fifth_legion:
+    maelstrom_corsairs: -80
+    haridasva_cartel: -60
+    ashen_knives: -40
+    union_triad: -50
+
+  # Corsairs vs law
+  maelstrom_corsairs:
+    fifth_legion: -80
+    golden_triangle_company: -40
+
+  # Company vs independent traders
+  golden_triangle_company:
+    maelstrom_corsairs: -40
+    cobalt_syndicate: -30
+
+  # Cartels compete
+  haridasva_cartel:
+    ashen_knives: -30
+    union_triad: -20

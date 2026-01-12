@@ -1,0 +1,139 @@
+# Free Trader - Ship Classes
+# Based on SWN ship types adapted for the Golden Triangle
+
+shipClasses:
+  # ============================================================================
+  # STARTER SHIPS (affordable with 10k CGC)
+  # ============================================================================
+
+  - id: shuttle
+    name: Shuttle
+    description: Basic interplanetary transport. Minimal cargo, cheap to operate.
+    cargoCapacity: 10
+    fuelCapacity: 5
+    crewMin: 1
+    crewMax: 2
+    hullPoints: 10
+    speed: 0.8  # Slower than average
+    basePrice: 5000
+    maintenanceCost: 10
+
+  - id: courier
+    name: Courier
+    description: Fast light ship for small valuable cargo. Popular with messengers.
+    cargoCapacity: 5
+    fuelCapacity: 8
+    crewMin: 1
+    crewMax: 2
+    hullPoints: 8
+    speed: 1.3  # Fast
+    basePrice: 8000
+    maintenanceCost: 15
+
+  - id: worn_merchant
+    name: Worn Free Merchant
+    description: Old but serviceable trader. Good cargo space, needs maintenance.
+    cargoCapacity: 40
+    fuelCapacity: 10
+    crewMin: 2
+    crewMax: 6
+    hullPoints: 15
+    speed: 1.0
+    basePrice: 12000  # Slightly over budget, need to haggle or save
+    maintenanceCost: 25
+
+  # ============================================================================
+  # MID-TIER SHIPS
+  # ============================================================================
+
+  - id: free_merchant
+    name: Free Merchant
+    description: Standard independent trader. Reliable workhorse of the sector.
+    cargoCapacity: 50
+    fuelCapacity: 15
+    crewMin: 2
+    crewMax: 8
+    hullPoints: 25
+    speed: 1.0
+    basePrice: 50000
+    maintenanceCost: 40
+
+  - id: bulk_freighter
+    name: Bulk Freighter
+    description: Maximum cargo capacity. Slow and vulnerable but profitable.
+    cargoCapacity: 100
+    fuelCapacity: 20
+    crewMin: 3
+    crewMax: 10
+    hullPoints: 30
+    speed: 0.7
+    basePrice: 80000
+    maintenanceCost: 60
+
+  - id: fast_courier
+    name: Fast Courier
+    description: High-speed cargo runner. Small holds but gets there first.
+    cargoCapacity: 20
+    fuelCapacity: 12
+    crewMin: 2
+    crewMax: 4
+    hullPoints: 15
+    speed: 1.5
+    basePrice: 60000
+    maintenanceCost: 50
+
+  # ============================================================================
+  # HIGH-END SHIPS
+  # ============================================================================
+
+  - id: armed_merchant
+    name: Armed Merchant
+    description: Trader with teeth. Weapons hardpoints for defense.
+    cargoCapacity: 40
+    fuelCapacity: 15
+    crewMin: 3
+    crewMax: 8
+    hullPoints: 35
+    speed: 1.0
+    basePrice: 120000
+    maintenanceCost: 80
+
+  - id: yacht
+    name: Luxury Yacht
+    description: High-class transport. Small cargo but excellent for passengers.
+    cargoCapacity: 15
+    fuelCapacity: 12
+    crewMin: 2
+    crewMax: 6
+    hullPoints: 20
+    speed: 1.2
+    basePrice: 150000
+    maintenanceCost: 100
+
+  - id: hammerhead
+    name: Hammerhead-class Merchant
+    description: Classic design. Good all-rounder with room to grow.
+    cargoCapacity: 60
+    fuelCapacity: 20
+    crewMin: 4
+    crewMax: 12
+    hullPoints: 40
+    speed: 1.0
+    basePrice: 200000
+    maintenanceCost: 100
+
+# Crew wage rates by role (CGC per day)
+crewWages:
+  captain: 100
+  pilot: 75
+  engineer: 50
+  gunner: 40
+  medic: 60
+  cargo_master: 35
+  general: 20
+
+# Fuel cost per unit at stations
+fuelPrice: 100
+
+# Repair cost per hull point
+repairCostPerHp: 100
