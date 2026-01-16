@@ -170,6 +170,379 @@ describe('Event System', () => {
   });
 });
 
+describe('Event Choice Resolution', () => {
+  let game: Game;
+
+  beforeEach(() => {
+    game = new Game(12345);
+    game.executeCommand({ type: 'buy_ship', classId: 'shuttle', name: 'Test Ship' });
+    game.executeCommand({ type: 'hire', role: 'pilot' });
+  });
+
+  describe('credits_change effect', () => {
+    it('positive credits_change adds credits to player', () => {
+      const state = game.getState();
+      const initialCredits = state.player.credits;
+
+      // Inject an event with a credits reward
+      const rewardEvent = {
+        id: 'reward_test_1',
+        type: 'encounter' as const,
+        title: 'Salvage Opportunity',
+        description: 'You found a derelict ship with valuable cargo.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          {
+            id: 'claim',
+            text: 'Claim the salvage',
+            effects: [{ type: 'credits_change' as const, target: 'player', value: 500 }],
+            requirements: [],
+          },
+          {
+            id: 'ignore',
+            text: 'Leave it alone',
+            effects: [],
+            requirements: [],
+          },
+        ],
+      };
+      state.activeEvents.push(rewardEvent);
+
+      const result = game.executeCommand({
+        type: 'respond_event',
+        eventId: 'reward_test_1',
+        choiceId: 'claim',
+      });
+
+      expect(result.success).toBe(true);
+      expect(game.getPlayer().credits).toBe(initialCredits + 500);
+    });
+
+    it('negative credits_change deducts credits from player', () => {
+      const state = game.getState();
+      const initialCredits = state.player.credits;
+
+      // Inject an event with a cost
+      const costEvent = {
+        id: 'bribe_test_1',
+        type: 'encounter' as const,
+        title: 'Customs Inspector',
+        description: 'A suspicious inspector wants a bribe.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          {
+            id: 'bribe',
+            text: 'Pay the bribe',
+            effects: [{ type: 'credits_change' as const, target: 'player', value: -200 }],
+            requirements: [],
+          },
+          {
+            id: 'refuse',
+            text: 'Refuse',
+            effects: [],
+            requirements: [],
+          },
+        ],
+      };
+      state.activeEvents.push(costEvent);
+
+      const result = game.executeCommand({
+        type: 'respond_event',
+        eventId: 'bribe_test_1',
+        choiceId: 'bribe',
+      });
+
+      expect(result.success).toBe(true);
+      expect(game.getPlayer().credits).toBe(initialCredits - 200);
+    });
+
+    it('credits cannot go below zero', () => {
+      const state = game.getState();
+      // Set credits to a low amount
+      state.player.credits = 100;
+
+      // Inject an event that costs more than player has
+      const bigCostEvent = {
+        id: 'big_cost_test',
+        type: 'encounter' as const,
+        title: 'Extortion',
+        description: 'Pirates demand payment.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          {
+            id: 'pay',
+            text: 'Pay everything',
+            effects: [{ type: 'credits_change' as const, target: 'player', value: -500 }],
+            requirements: [],
+          },
+        ],
+      };
+      state.activeEvents.push(bigCostEvent);
+
+      game.executeCommand({
+        type: 'respond_event',
+        eventId: 'big_cost_test',
+        choiceId: 'pay',
+      });
+
+      expect(game.getPlayer().credits).toBe(0);
+    });
+  });
+
+  describe('choice requirements', () => {
+    it('credits requirement blocks choice when insufficient', () => {
+      const state = game.getState();
+      state.player.credits = 100;
+
+      // Inject event with a choice requiring 500 credits
+      const richChoiceEvent = {
+        id: 'rich_choice_test',
+        type: 'encounter' as const,
+        title: 'Investment Opportunity',
+        description: 'A merchant offers a premium deal.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          {
+            id: 'invest',
+            text: 'Invest heavily',
+            effects: [{ type: 'credits_change' as const, target: 'player', value: 1000 }],
+            requirements: [{ type: 'credits' as const, target: 'player', minimum: 500 }],
+          },
+          {
+            id: 'pass',
+            text: 'Pass on the opportunity',
+            effects: [],
+            requirements: [],
+          },
+        ],
+      };
+      state.activeEvents.push(richChoiceEvent);
+
+      const result = game.executeCommand({
+        type: 'respond_event',
+        eventId: 'rich_choice_test',
+        choiceId: 'invest',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('INSUFFICIENT_CREDITS');
+      expect(result.message).toContain('500');
+    });
+
+    it('credits requirement allows choice when sufficient', () => {
+      const state = game.getState();
+      state.player.credits = 1000;
+
+      const richChoiceEvent = {
+        id: 'rich_choice_test_2',
+        type: 'encounter' as const,
+        title: 'Investment Opportunity',
+        description: 'A merchant offers a premium deal.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          {
+            id: 'invest',
+            text: 'Invest heavily',
+            effects: [{ type: 'credits_change' as const, target: 'player', value: 500 }],
+            requirements: [{ type: 'credits' as const, target: 'player', minimum: 500 }],
+          },
+        ],
+      };
+      state.activeEvents.push(richChoiceEvent);
+
+      const result = game.executeCommand({
+        type: 'respond_event',
+        eventId: 'rich_choice_test_2',
+        choiceId: 'invest',
+      });
+
+      expect(result.success).toBe(true);
+      expect(game.getPlayer().credits).toBe(1500); // 1000 + 500 reward
+    });
+  });
+
+  describe('event resolution', () => {
+    it('resolved event moves to history', () => {
+      const state = game.getState();
+      const initialHistoryLength = state.eventHistory.length;
+
+      const simpleEvent = {
+        id: 'history_test_1',
+        type: 'encounter' as const,
+        title: 'Simple Event',
+        description: 'Just a test.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          {
+            id: 'ok',
+            text: 'Acknowledge',
+            effects: [],
+            requirements: [],
+          },
+        ],
+      };
+      state.activeEvents.push(simpleEvent);
+
+      game.executeCommand({
+        type: 'respond_event',
+        eventId: 'history_test_1',
+        choiceId: 'ok',
+      });
+
+      expect(game.getState().eventHistory.length).toBe(initialHistoryLength + 1);
+      expect(game.getState().eventHistory.some(e => e.id === 'history_test_1')).toBe(true);
+    });
+
+    it('resolved event removed from active events', () => {
+      const state = game.getState();
+
+      const simpleEvent = {
+        id: 'removal_test_1',
+        type: 'encounter' as const,
+        title: 'Test Event',
+        description: 'Will be removed.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          {
+            id: 'ok',
+            text: 'OK',
+            effects: [],
+            requirements: [],
+          },
+        ],
+      };
+      state.activeEvents.push(simpleEvent);
+      expect(state.activeEvents.some(e => e.id === 'removal_test_1')).toBe(true);
+
+      game.executeCommand({
+        type: 'respond_event',
+        eventId: 'removal_test_1',
+        choiceId: 'ok',
+      });
+
+      expect(game.getState().activeEvents.some(e => e.id === 'removal_test_1')).toBe(false);
+    });
+
+    it('history event has chosenOptionId recorded', () => {
+      const state = game.getState();
+
+      const choiceEvent = {
+        id: 'choice_record_test',
+        type: 'encounter' as const,
+        title: 'Multiple Choices',
+        description: 'Pick one.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          { id: 'option_a', text: 'Option A', effects: [], requirements: [] },
+          { id: 'option_b', text: 'Option B', effects: [], requirements: [] },
+        ],
+      };
+      state.activeEvents.push(choiceEvent);
+
+      game.executeCommand({
+        type: 'respond_event',
+        eventId: 'choice_record_test',
+        choiceId: 'option_b',
+      });
+
+      const historyEvent = game.getState().eventHistory.find(e => e.id === 'choice_record_test');
+      expect(historyEvent).toBeDefined();
+      expect(historyEvent?.chosenOptionId).toBe('option_b');
+    });
+  });
+
+  describe('error handling', () => {
+    it('rejects non-existent event', () => {
+      const result = game.executeCommand({
+        type: 'respond_event',
+        eventId: 'does_not_exist',
+        choiceId: 'any',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('EVENT_NOT_FOUND');
+    });
+
+    it('rejects invalid choice for valid event', () => {
+      const state = game.getState();
+
+      const testEvent = {
+        id: 'invalid_choice_test',
+        type: 'encounter' as const,
+        title: 'Test',
+        description: 'Test.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [
+          { id: 'valid_choice', text: 'Valid', effects: [], requirements: [] },
+        ],
+      };
+      state.activeEvents.push(testEvent);
+
+      const result = game.executeCommand({
+        type: 'respond_event',
+        eventId: 'invalid_choice_test',
+        choiceId: 'wrong_choice',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('INVALID_CHOICE');
+    });
+
+    it('rejects event with no choices', () => {
+      const state = game.getState();
+
+      const noChoiceEvent = {
+        id: 'no_choice_test',
+        type: 'encounter' as const,
+        title: 'No Choices',
+        description: 'Event without choices.',
+        effects: [],
+        triggeredAt: state.time.hours,
+        expiresAt: state.time.hours + 24,
+        blocking: false,
+        choices: [],
+      };
+      state.activeEvents.push(noChoiceEvent);
+
+      const result = game.executeCommand({
+        type: 'respond_event',
+        eventId: 'no_choice_test',
+        choiceId: 'any',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('NO_CHOICES');
+    });
+  });
+});
+
 describe('Event Invariants', () => {
   let game: Game;
 

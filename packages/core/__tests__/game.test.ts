@@ -666,3 +666,257 @@ describe('Game - simulation runs', () => {
     expect(game.getPlayer().stats.tradesCompleted).toBe(1);
   });
 });
+
+// ============================================================================
+// REPAIR COMMAND TESTS
+// ============================================================================
+
+describe('Repair Command', () => {
+  let game: Game;
+
+  beforeEach(() => {
+    game = new Game(12345);
+    game.executeCommand({ type: 'buy_ship', classId: 'shuttle', name: 'Test Ship' });
+    game.executeCommand({ type: 'hire', role: 'pilot' });
+  });
+
+  it('repairs damaged ship for credits', () => {
+    const state = game.getState();
+    const locationId = state.playerShip!.locationId!;
+    // Ensure location has repairs
+    state.locations[locationId].repairAvailable = true;
+
+    // Shuttle has 10 hull points - set damage below max
+    const shipClass = state.shipClasses[state.playerShip!.classId];
+    const maxHull = shipClass.hullPoints; // Should be 10 for shuttle
+    state.playerShip!.hull = 5; // Damage the ship to 5 (out of 10)
+
+    const creditsBefore = state.player.credits;
+    const result = game.executeCommand({ type: 'repair' });
+
+    expect(result.success).toBe(true);
+    expect(game.getShip()!.hull).toBe(maxHull); // Fully repaired
+    expect(game.getPlayer().credits).toBeLessThan(creditsBefore);
+  });
+
+  it('rejects repair when no ship', () => {
+    const state = game.getState();
+    state.playerShip = null;
+
+    const result = game.executeCommand({ type: 'repair' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('NO_SHIP');
+  });
+
+  it('rejects repair when not docked', () => {
+    game.executeCommand({ type: 'refuel', amount: 5 });
+    game.executeCommand({ type: 'undock' });
+
+    const result = game.executeCommand({ type: 'repair' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('NOT_DOCKED');
+  });
+
+  it('rejects repair at location without repair facilities', () => {
+    const state = game.getState();
+    const locationId = state.playerShip!.locationId!;
+    state.locations[locationId].repairAvailable = false;
+
+    // Shuttle has 10 hull points - set damage below max
+    state.playerShip!.hull = 5;
+
+    const result = game.executeCommand({ type: 'repair' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('NO_REPAIRS_AVAILABLE');
+  });
+
+  it('rejects repair when ship is fully repaired', () => {
+    const state = game.getState();
+    const locationId = state.playerShip!.locationId!;
+    // Ensure location has repairs
+    state.locations[locationId].repairAvailable = true;
+
+    // Ship is at full hull after purchase
+    const result = game.executeCommand({ type: 'repair' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('NO_DAMAGE');
+  });
+
+  it('rejects repair with insufficient funds', () => {
+    const state = game.getState();
+    const locationId = state.playerShip!.locationId!;
+    // Ensure location has repairs
+    state.locations[locationId].repairAvailable = true;
+
+    // Damage the ship
+    state.playerShip!.hull = 1;
+    state.player.credits = 1; // No money
+
+    const result = game.executeCommand({ type: 'repair' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('INSUFFICIENT_FUNDS');
+  });
+});
+
+// ============================================================================
+// SELL SHIP COMMAND TESTS
+// ============================================================================
+
+describe('Sell Ship Command', () => {
+  let game: Game;
+
+  beforeEach(() => {
+    game = new Game(12345);
+    game.executeCommand({ type: 'buy_ship', classId: 'shuttle', name: 'Test Ship' });
+    game.executeCommand({ type: 'hire', role: 'pilot' });
+  });
+
+  it('sells ship for 50% of base price', () => {
+    const shipId = game.getShip()!.id;
+    const creditsBefore = game.getPlayer().credits;
+
+    // Shuttle base price is 5000, so sale price should be 2500
+    const result = game.executeCommand({ type: 'sell_ship', shipId });
+
+    expect(result.success).toBe(true);
+    expect(game.getPlayer().credits).toBe(creditsBefore + 2500);
+    expect(game.getShip()).toBeNull();
+  });
+
+  it('rejects selling non-active ship', () => {
+    const result = game.executeCommand({ type: 'sell_ship', shipId: 'fake_ship_id' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('INVALID_SHIP');
+  });
+
+  it('rejects selling when not docked', () => {
+    const shipId = game.getShip()!.id;
+    game.executeCommand({ type: 'refuel', amount: 5 });
+    game.executeCommand({ type: 'undock' });
+
+    const result = game.executeCommand({ type: 'sell_ship', shipId });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('NOT_DOCKED');
+  });
+
+  it('rejects selling when cargo not empty', () => {
+    const shipId = game.getShip()!.id;
+    game.executeCommand({ type: 'buy', commodity: 'grain', quantity: 1 });
+
+    const result = game.executeCommand({ type: 'sell_ship', shipId });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('CARGO_NOT_EMPTY');
+  });
+
+  it('increments shipsSold stat', () => {
+    const shipId = game.getShip()!.id;
+    const statsBefore = game.getPlayer().stats.shipsSold;
+
+    game.executeCommand({ type: 'sell_ship', shipId });
+
+    expect(game.getPlayer().stats.shipsSold).toBe(statsBefore + 1);
+  });
+});
+
+// ============================================================================
+// SPEED CONTROL COMMAND TESTS
+// ============================================================================
+
+describe('Speed Control Commands', () => {
+  let game: Game;
+
+  beforeEach(() => {
+    game = new Game(12345);
+  });
+
+  describe('set_speed', () => {
+    it('sets speed to normal', () => {
+      const result = game.executeCommand({ type: 'set_speed', speed: 'normal' });
+
+      expect(result.success).toBe(true);
+      expect(game.getState().speed).toBe('normal');
+    });
+
+    it('sets speed to fast', () => {
+      const result = game.executeCommand({ type: 'set_speed', speed: 'fast' });
+
+      expect(result.success).toBe(true);
+      expect(game.getState().speed).toBe('fast');
+    });
+
+    it('sets speed to slow', () => {
+      const result = game.executeCommand({ type: 'set_speed', speed: 'slow' });
+
+      expect(result.success).toBe(true);
+      expect(game.getState().speed).toBe('slow');
+    });
+  });
+
+  describe('pause', () => {
+    it('pauses the game', () => {
+      const result = game.executeCommand({ type: 'pause' });
+
+      expect(result.success).toBe(true);
+      expect(game.getState().paused).toBe(true);
+    });
+  });
+
+  describe('resume', () => {
+    it('resumes paused game', () => {
+      game.executeCommand({ type: 'pause' });
+      expect(game.getState().paused).toBe(true);
+
+      const result = game.executeCommand({ type: 'resume' });
+
+      expect(result.success).toBe(true);
+      expect(game.getState().paused).toBe(false);
+    });
+
+    it('resumes already running game (idempotent)', () => {
+      // Game starts paused, so resume first
+      game.executeCommand({ type: 'resume' });
+      expect(game.getState().paused).toBe(false);
+
+      // Resume again - should still work
+      const result = game.executeCommand({ type: 'resume' });
+
+      expect(result.success).toBe(true);
+      expect(game.getState().paused).toBe(false);
+    });
+  });
+
+  describe('pause/resume cycle', () => {
+    it('can pause and resume multiple times', () => {
+      // Game starts paused, so first resume
+      game.executeCommand({ type: 'resume' });
+      expect(game.getState().paused).toBe(false);
+
+      game.executeCommand({ type: 'pause' });
+      expect(game.getState().paused).toBe(true);
+
+      game.executeCommand({ type: 'resume' });
+      expect(game.getState().paused).toBe(false);
+
+      game.executeCommand({ type: 'pause' });
+      expect(game.getState().paused).toBe(true);
+
+      game.executeCommand({ type: 'resume' });
+      expect(game.getState().paused).toBe(false);
+    });
+  });
+
+  describe('initial paused state', () => {
+    it('game starts paused', () => {
+      const game = new Game(12345);
+      expect(game.getState().paused).toBe(true);
+    });
+  });
+});

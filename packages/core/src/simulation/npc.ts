@@ -115,6 +115,7 @@ export function spawnNPC(state: GameState, rng: SeededRandom): Ship {
       items: [],
     },
     crew: [], // NPCs don't track individual crew
+    upgrades: [], // NPCs don't have upgrades for now
     locationId: selectedLocation.id,
     docked: true,
     travelRoute: undefined,

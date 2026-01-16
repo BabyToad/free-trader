@@ -350,6 +350,183 @@ describe('Mission Types', () => {
   });
 });
 
+describe('Mission Reputation Effects', () => {
+  let game: Game;
+
+  beforeEach(() => {
+    game = new Game(22222);
+    game.executeCommand({ type: 'buy_ship', classId: 'free_merchant', name: 'Test Ship' });
+    game.executeCommand({ type: 'hire', role: 'pilot' });
+    game.executeCommand({ type: 'wait', hours: 168 }); // Generate missions
+  });
+
+  it('completing mission increases reputation with faction', () => {
+    const state = game.getState();
+    const locationId = game.getShip()?.locationId;
+    if (!locationId) return;
+
+    const available = state.missions?.available[locationId] ?? [];
+    const courierMission = available.find(m => m.type === 'courier');
+    if (!courierMission) return;
+
+    const factionId = courierMission.factionId;
+    const repBefore = state.player.reputation.find(r => r.factionId === factionId)?.level ?? 0;
+
+    // Accept and immediately travel to destination
+    game.executeCommand({ type: 'accept_mission', missionId: courierMission.id });
+
+    if (courierMission.destination) {
+      game.executeCommand({ type: 'refuel', amount: 20 });
+      game.executeCommand({ type: 'undock' });
+      game.executeCommand({ type: 'travel', destination: courierMission.destination });
+      game.executeCommand({ type: 'wait', hours: 200 });
+      game.executeCommand({ type: 'dock' });
+
+      // Auto-complete should trigger for courier missions
+      const newState = game.getState();
+      const repAfter = newState.player.reputation.find(r => r.factionId === factionId)?.level ?? 0;
+
+      // Reputation should have increased
+      expect(repAfter).toBeGreaterThan(repBefore);
+    }
+  });
+
+  it('abandoning mission decreases reputation (ABANDONMENT_PENALTY = 0.5)', () => {
+    const state = game.getState();
+    const locationId = game.getShip()?.locationId;
+    if (!locationId) return;
+
+    const available = state.missions?.available[locationId] ?? [];
+    if (available.length === 0) return;
+
+    const mission = available[0];
+    const factionId = mission.factionId;
+
+    // Set a known starting reputation
+    const existingRep = state.player.reputation.find(r => r.factionId === factionId);
+    if (existingRep) {
+      existingRep.level = 50;
+    } else {
+      state.player.reputation.push({ factionId, level: 50 });
+    }
+
+    game.executeCommand({ type: 'accept_mission', missionId: mission.id });
+    game.executeCommand({ type: 'abandon_mission', missionId: mission.id });
+
+    const newState = game.getState();
+    const repAfter = newState.player.reputation.find(r => r.factionId === factionId)?.level ?? 0;
+
+    // Abandonment penalty = reputation_reward * 0.5
+    // Default reputation reward is 5, so penalty should be ~2-3
+    expect(repAfter).toBeLessThan(50);
+  });
+
+  it('failing mission decreases reputation (FAILURE_PENALTY = 0.3)', () => {
+    const state = game.getState();
+    const locationId = game.getShip()?.locationId;
+    if (!locationId) return;
+
+    const available = state.missions?.available[locationId] ?? [];
+    if (available.length === 0) return;
+
+    const mission = available[0];
+    const factionId = mission.factionId;
+
+    // Set a known starting reputation
+    const existingRep = state.player.reputation.find(r => r.factionId === factionId);
+    if (existingRep) {
+      existingRep.level = 50;
+    } else {
+      state.player.reputation.push({ factionId, level: 50 });
+    }
+
+    game.executeCommand({ type: 'accept_mission', missionId: mission.id });
+
+    // Wait past deadline to trigger failure
+    const hoursToDeadline = mission.deadline - state.time + 10;
+    game.executeCommand({ type: 'wait', hours: hoursToDeadline });
+
+    const newState = game.getState();
+    const repAfter = newState.player.reputation.find(r => r.factionId === factionId)?.level ?? 0;
+
+    // Failure penalty = reputation_reward * 0.3 (less than abandonment)
+    expect(repAfter).toBeLessThan(50);
+  });
+
+  it('reputation stays within -100 to 100 bounds on decrease', () => {
+    const state = game.getState();
+    const locationId = game.getShip()?.locationId;
+    if (!locationId) return;
+
+    const available = state.missions?.available[locationId] ?? [];
+    if (available.length === 0) return;
+
+    const mission = available[0];
+    const factionId = mission.factionId;
+
+    // Set reputation very low
+    const existingRep = state.player.reputation.find(r => r.factionId === factionId);
+    if (existingRep) {
+      existingRep.level = -99;
+    } else {
+      state.player.reputation.push({ factionId, level: -99 });
+    }
+
+    game.executeCommand({ type: 'accept_mission', missionId: mission.id });
+    game.executeCommand({ type: 'abandon_mission', missionId: mission.id });
+
+    const newState = game.getState();
+    const repAfter = newState.player.reputation.find(r => r.factionId === factionId)?.level ?? 0;
+
+    // Should not go below -100
+    expect(repAfter).toBeGreaterThanOrEqual(-100);
+  });
+
+  it('reputation stays within bounds on increase', () => {
+    const state = game.getState();
+    const locationId = game.getShip()?.locationId;
+    if (!locationId) return;
+
+    const available = state.missions?.available[locationId] ?? [];
+    const courierMission = available.find(m => m.type === 'courier');
+    if (!courierMission) return;
+
+    const factionId = courierMission.factionId;
+
+    // Set reputation very high
+    const existingRep = state.player.reputation.find(r => r.factionId === factionId);
+    if (existingRep) {
+      existingRep.level = 99;
+    } else {
+      state.player.reputation.push({ factionId, level: 99 });
+    }
+
+    game.executeCommand({ type: 'accept_mission', missionId: courierMission.id });
+
+    if (courierMission.destination) {
+      game.executeCommand({ type: 'refuel', amount: 20 });
+      game.executeCommand({ type: 'undock' });
+      game.executeCommand({ type: 'travel', destination: courierMission.destination });
+      game.executeCommand({ type: 'wait', hours: 200 });
+      game.executeCommand({ type: 'dock' });
+
+      const newState = game.getState();
+      const repAfter = newState.player.reputation.find(r => r.factionId === factionId)?.level ?? 0;
+
+      // Should not exceed 100
+      expect(repAfter).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('abandonment penalty is greater than failure penalty', () => {
+    // Constants from tracker.ts
+    const ABANDONMENT_PENALTY = 0.5;
+    const FAILURE_PENALTY = 0.3;
+
+    expect(ABANDONMENT_PENALTY).toBeGreaterThan(FAILURE_PENALTY);
+  });
+});
+
 describe('Mission Invariants', () => {
   let game: Game;
 

@@ -134,51 +134,209 @@ describe('Smuggling & Law Enforcement', () => {
 
   describe('inspection outcomes', () => {
     it('caught smuggling confiscates contraband cargo', () => {
-      // Setup: have contraband, trigger inspection, choose "comply"
-      // Then verify contraband is removed from cargo
+      // Directly add contraband to cargo (simulating purchase from smuggler haven)
+      const state = game.getState();
+      const ship = state.playerShip!;
+      ship.cargo.items.push({
+        commodityId: 'narcotics',
+        quantity: 3,
+        purchasePrice: 1500,
+        purchaseLocation: 'suluna',
+        purchaseTime: state.time,
+      });
+      ship.cargo.used += 3 * 0.5; // 0.5 volume per unit
 
-      // First verify the cargo system works correctly
-      game.executeCommand({ type: 'buy', commodity: 'grain', quantity: 5 });
-      const ship = game.getShip()!;
-      expect(ship.cargo.items.some(i => i.commodityId === 'grain')).toBe(true);
+      expect(game.getShip()!.cargo.items.some(i => i.commodityId === 'narcotics')).toBe(true);
+      const inspectionEvent = {
+        id: 'inspection_test_1',
+        type: 'encounter' as const,
+        title: 'Inspection',
+        description: 'A customs inspector approaches.',
+        triggeredAt: state.time,
+        expiresAt: state.time + 4,
+        effects: [{
+          type: 'inspection_meta' as any,
+          target: 'inspection',
+          value: JSON.stringify({
+            hasContraband: true,
+            contrabandItems: ['narcotics'],
+            fineAmount: 500,
+            lawLevel: 4,
+            dominantFaction: '5th_legion',
+          }),
+        }],
+        choices: [
+          { id: 'comply', text: 'Submit to inspection', effects: [], requirements: [] },
+          { id: 'bribe', text: 'Offer bribe', effects: [{ type: 'credits_change', target: 'player', value: -300 }], requirements: [] },
+        ],
+      };
 
-      // Sell it back to clear
-      game.executeCommand({ type: 'sell', commodity: 'grain', quantity: 5 });
+      // Inject the event
+      state.activeEvents.push(inspectionEvent);
 
-      // Verify sold
-      expect(game.getShip()!.cargo.items.some(i => i.commodityId === 'grain')).toBe(false);
+      // Respond with comply
+      const result = game.executeCommand({ type: 'respond_event', eventId: 'inspection_test_1', choiceId: 'comply' });
+
+      expect(result.success).toBe(true);
+
+      // Contraband should be confiscated
+      expect(game.getShip()!.cargo.items.some(i => i.commodityId === 'narcotics')).toBe(false);
+    });
+
+    it('caught smuggling applies fine', () => {
+      const creditsBefore = game.getPlayer().credits;
+
+      // Create inspection event with fine
+      const state = game.getState();
+      const inspectionEvent = {
+        id: 'inspection_test_2',
+        type: 'encounter' as const,
+        title: 'Inspection',
+        description: 'Customs check.',
+        triggeredAt: state.time,
+        expiresAt: state.time + 4,
+        effects: [{
+          type: 'inspection_meta' as any,
+          target: 'inspection',
+          value: JSON.stringify({
+            hasContraband: true,
+            contrabandItems: [],
+            fineAmount: 750,
+            lawLevel: 4,
+            dominantFaction: '5th_legion',
+          }),
+        }],
+        choices: [
+          { id: 'comply', text: 'Submit to inspection', effects: [], requirements: [] },
+        ],
+      };
+
+      state.activeEvents.push(inspectionEvent);
+      game.executeCommand({ type: 'respond_event', eventId: 'inspection_test_2', choiceId: 'comply' });
+
+      // Fine should be deducted
+      expect(game.getPlayer().credits).toBe(creditsBefore - 750);
     });
 
     it('caught smuggling reduces faction reputation', () => {
-      // Test that getting caught smuggling reduces rep with controlling faction
+      // Start with neutral reputation
       const state = game.getState();
+      const factionId = '5th_legion';
 
-      // Verify factions exist
-      expect(Object.keys(state.factions).length).toBeGreaterThan(0);
+      // Create inspection event
+      const inspectionEvent = {
+        id: 'inspection_test_3',
+        type: 'encounter' as const,
+        title: 'Inspection',
+        description: 'Customs check.',
+        triggeredAt: state.time,
+        expiresAt: state.time + 4,
+        effects: [{
+          type: 'inspection_meta' as any,
+          target: 'inspection',
+          value: JSON.stringify({
+            hasContraband: true,
+            contrabandItems: [],
+            fineAmount: 0,
+            lawLevel: 4,
+            dominantFaction: factionId,
+          }),
+        }],
+        choices: [
+          { id: 'comply', text: 'Submit to inspection', effects: [], requirements: [] },
+        ],
+      };
 
-      // Verify reputation system exists
-      expect(state.player.reputation).toBeDefined();
-      expect(Array.isArray(state.player.reputation)).toBe(true);
+      state.activeEvents.push(inspectionEvent);
+      const repBefore = state.player.reputation.find(r => r.factionId === factionId)?.reputation ?? 0;
+
+      game.executeCommand({ type: 'respond_event', eventId: 'inspection_test_3', choiceId: 'comply' });
+
+      // Reputation should decrease (5 + lawLevel*2 = 5 + 8 = 13)
+      const repAfter = state.player.reputation.find(r => r.factionId === factionId)?.reputation ?? 0;
+      expect(repAfter).toBeLessThan(repBefore);
     });
 
     it('comply with inspection when clean passes without penalty', () => {
-      // If no contraband, inspection should pass harmlessly
-      game.executeCommand({ type: 'refuel', amount: 5 });
-      game.executeCommand({ type: 'undock' });
-      game.executeCommand({ type: 'travel', destination: 'javon' });
+      const creditsBefore = game.getPlayer().credits;
 
-      // Wait for arrival
-      for (let i = 0; i < 100; i++) {
-        game.executeCommand({ type: 'wait', hours: 1 });
-        if (game.getShip()?.locationId === 'javon') break;
-      }
+      // Create inspection event with NO contraband
+      const state = game.getState();
+      const inspectionEvent = {
+        id: 'inspection_test_4',
+        type: 'encounter' as const,
+        title: 'Inspection',
+        description: 'Routine check.',
+        triggeredAt: state.time,
+        expiresAt: state.time + 4,
+        effects: [{
+          type: 'inspection_meta' as any,
+          target: 'inspection',
+          value: JSON.stringify({
+            hasContraband: false,
+            contrabandItems: [],
+            fineAmount: 0,
+            lawLevel: 4,
+            dominantFaction: '5th_legion',
+          }),
+        }],
+        choices: [
+          { id: 'comply', text: 'Submit to inspection', effects: [], requirements: [] },
+        ],
+      };
+
+      state.activeEvents.push(inspectionEvent);
+      const result = game.executeCommand({ type: 'respond_event', eventId: 'inspection_test_4', choiceId: 'comply' });
+
+      expect(result.success).toBe(true);
+      // No fine when clean
+      expect(game.getPlayer().credits).toBe(creditsBefore);
+    });
+
+    it('bribe avoids confiscation', () => {
+      // Directly add contraband to cargo
+      const state = game.getState();
+      const ship = state.playerShip!;
+      ship.cargo.items.push({
+        commodityId: 'weapons',
+        quantity: 2,
+        purchasePrice: 800,
+        purchaseLocation: 'suluna',
+        purchaseTime: state.time,
+      });
+      ship.cargo.used += 2 * 1; // 1 volume per unit
 
       const creditsBefore = game.getPlayer().credits;
-      game.executeCommand({ type: 'dock' });
+      const inspectionEvent = {
+        id: 'inspection_test_5',
+        type: 'encounter' as const,
+        title: 'Inspection',
+        description: 'Customs check.',
+        triggeredAt: state.time,
+        expiresAt: state.time + 4,
+        effects: [{
+          type: 'inspection_meta' as any,
+          target: 'inspection',
+          value: JSON.stringify({
+            hasContraband: true,
+            contrabandItems: ['weapons'],
+            fineAmount: 1000,
+            lawLevel: 4,
+            dominantFaction: '5th_legion',
+          }),
+        }],
+        choices: [
+          { id: 'comply', text: 'Submit to inspection', effects: [], requirements: [] },
+          { id: 'bribe', text: 'Offer bribe (300 CGC)', effects: [{ type: 'credits_change', target: 'player', value: -300 }], requirements: [] },
+        ],
+      };
 
-      // Credits shouldn't change significantly from clean inspection
-      // (may change from docking fees, but not from confiscation)
-      expect(game.getPlayer().credits).toBeLessThanOrEqual(creditsBefore);
+      state.activeEvents.push(inspectionEvent);
+      game.executeCommand({ type: 'respond_event', eventId: 'inspection_test_5', choiceId: 'bribe' });
+
+      // Bribe paid but cargo kept
+      expect(game.getPlayer().credits).toBe(creditsBefore - 300);
+      expect(game.getShip()!.cargo.items.some(i => i.commodityId === 'weapons')).toBe(true);
     });
   });
 
