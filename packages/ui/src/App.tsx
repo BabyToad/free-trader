@@ -66,6 +66,7 @@ const FUEL_PRICE = 50 // CGC per unit - should match core constant
 function GameView({ onExit }: { onExit: () => void }) {
   const [activeView, setActiveView] = useState<ViewId>('market')
   const [pendingRefuel, setPendingRefuel] = useState<PendingRefuel | null>(null)
+  const [selectedCommodity, setSelectedCommodity] = useState<string | null>(null)
 
   // Fetch game data
   const { status, display, isLoading: statusLoading } = useGameStatus()
@@ -223,6 +224,30 @@ function GameView({ onExit }: { onExit: () => void }) {
     setActiveView('news')
   }, [])
 
+  // Quick buy/sell handlers for sidebar buttons
+  const handleQuickBuy = useCallback(async () => {
+    if (!selectedCommodity) return
+    // Buy max affordable quantity (up to cargo capacity)
+    const item = marketItems.find(i => i.commodityId === selectedCommodity)
+    if (!item || !display?.ship) return
+    const maxAffordable = Math.floor(display.credits / item.price)
+    const cargoSpace = display.ship.maxCargo - display.ship.cargo
+    const quantity = Math.min(maxAffordable, cargoSpace, 10) // Default to 10 or less
+    if (quantity > 0) {
+      await execute(commands.buy(selectedCommodity, quantity))
+      await Promise.all([refreshMarket(), refreshLog()])
+    }
+  }, [selectedCommodity, marketItems, display, execute, refreshMarket, refreshLog])
+
+  const handleQuickSell = useCallback(async () => {
+    if (!selectedCommodity) return
+    // Sell all of this commodity
+    const item = marketItems.find(i => i.commodityId === selectedCommodity)
+    if (!item || item.inCargo === 0) return
+    await execute(commands.sell(selectedCommodity, item.inCargo))
+    await Promise.all([refreshMarket(), refreshLog()])
+  }, [selectedCommodity, marketItems, execute, refreshMarket, refreshLog])
+
   // Loading state
   if (statusLoading && !status) {
     return (
@@ -266,6 +291,9 @@ function GameView({ onExit }: { onExit: () => void }) {
           status={status}
           onExecute={execute}
           onExit={onExit}
+          selectedCommodity={selectedCommodity}
+          onQuickBuy={handleQuickBuy}
+          onQuickSell={handleQuickSell}
         />
       }
     >
@@ -274,6 +302,8 @@ function GameView({ onExit }: { onExit: () => void }) {
           items={marketItems}
           locationName={locationName}
           onExecute={execute}
+          selectedCommodity={selectedCommodity}
+          onSelectCommodity={setSelectedCommodity}
         />
       )}
       {activeView === 'map' && (
@@ -343,11 +373,17 @@ function GameActions({
   status,
   onExecute,
   onExit,
+  selectedCommodity,
+  onQuickBuy,
+  onQuickSell,
 }: {
   view: ViewId
   status: ReturnType<typeof useGameStatus>['status']
   onExecute: (cmd: string) => Promise<unknown>
   onExit: () => void
+  selectedCommodity: string | null
+  onQuickBuy: () => void
+  onQuickSell: () => void
 }) {
   const isDocked = status?.ship?.docked ?? false
 
@@ -355,10 +391,10 @@ function GameActions({
     <>
       {view === 'market' && (
         <ActionGroup title="Trade">
-          <Button fullWidth disabled={!isDocked}>
+          <Button fullWidth disabled={!isDocked || !selectedCommodity} onClick={onQuickBuy}>
             <Icon name="trade" size="sm" /> Quick Buy
           </Button>
-          <Button fullWidth variant="secondary" disabled={!isDocked}>
+          <Button fullWidth variant="secondary" disabled={!isDocked || !selectedCommodity} onClick={onQuickSell}>
             <Icon name="trade" size="sm" /> Quick Sell
           </Button>
         </ActionGroup>
@@ -397,25 +433,28 @@ function MarketView({
   items,
   locationName,
   onExecute,
+  selectedCommodity,
+  onSelectCommodity,
 }: {
   items: ReturnType<typeof useMarket>['items']
   locationName: string | undefined
   onExecute: (cmd: string) => Promise<unknown>
+  selectedCommodity: string | null
+  onSelectCommodity: (commodityId: string | null) => void
 }) {
-  const [selectedCommodity, setSelectedCommodity] = useState<string | null>(null)
   const [quantity, setQuantity] = useState(1)
 
   const handleBuy = async () => {
     if (!selectedCommodity) return
     await onExecute(commands.buy(selectedCommodity, quantity))
-    setSelectedCommodity(null)
+    onSelectCommodity(null)
     setQuantity(1)
   }
 
   const handleSell = async () => {
     if (!selectedCommodity) return
     await onExecute(commands.sell(selectedCommodity, quantity))
-    setSelectedCommodity(null)
+    onSelectCommodity(null)
     setQuantity(1)
   }
 
@@ -441,7 +480,7 @@ function MarketView({
             {items.map((item) => (
               <TableRow
                 key={item.commodityId}
-                onClick={() => setSelectedCommodity(item.commodityId)}
+                onClick={() => onSelectCommodity(item.commodityId)}
                 style={{
                   cursor: 'pointer',
                   background: selectedCommodity === item.commodityId ? 'rgba(255, 106, 0, 0.1)' : undefined,
@@ -469,7 +508,7 @@ function MarketView({
                     variant={selectedCommodity === item.commodityId ? 'primary' : 'secondary'}
                     onClick={(e) => {
                       e.stopPropagation()
-                      setSelectedCommodity(item.commodityId)
+                      onSelectCommodity(item.commodityId)
                     }}
                   >
                     Select

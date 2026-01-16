@@ -145,3 +145,70 @@ See `docs/ENGINEERING_LESSONS.md` for technical patterns that emerged from playt
 - Started new game "Lucky Venture" with 10,000 CGC
 - Ship purchase UI failed, used MCP to buy Shuttle
 - Hired a pilot
+
+---
+
+## Session 3: 2026-01-16 - Browser Playtest
+
+### Bugs Found
+
+**BUG: Free Merchant purchase fails with wrong error message** - FIXED
+- **Steps**: New game → Select Free Merchant (8,000 CGC) → Enter ship name → Click Purchase
+- **Expected**: Ship purchased, 2,000 CGC remaining
+- **Actual**: Error "Insufficient funds. Need 50000 CGC."
+- **Root cause**: UI had hardcoded ship data that didn't match YAML. UI showed "Free Merchant" at 8,000 CGC but backend had it at 50,000 CGC.
+- **Fix**: Updated UI to show correct starter ships from ships.yaml: Shuttle (5k), Courier (8k), Worn Free Merchant (12k).
+
+### UX Observations
+
+**Good:**
+- Keyboard shortcuts (M, N, S, C) work great for navigation
+- Command input with hints is helpful
+- Skip to Arrival button is very useful
+- Ship view shows cargo with purchase price - helpful for profit tracking
+- No buy/sell spread (can sell back at same price) - forgiving for mistakes
+
+**Could Improve:**
+- **Trade direction confusion**: Easy to buy high/sell low by accident. Would help to show "profit potential" or highlight good trades. E.g., show "Buy here: 88 | Sell at Suluna: 157 | Profit: +69"
+- **QUICK BUY button does nothing** when commodity selected - unclear what it's for
+- **"buy hydrocarbons 10" command failed silently** - might be commodity ID mismatch (hydrocarbons vs hydrocarbon?)
+
+### Session Log
+
+- Started new game "Wayward Son"
+- Free Merchant purchase failed (bug above), bought Shuttle instead
+- Starting: 5,000 CGC, Port Nusantara, Cargo 0/10, Fuel 5/5
+- Hired pilot Lakshmi Patel (75 CGC/day)
+- Bought 10 Grain @ 45, traveled to Suluna, sold @ 49 = +40 CGC gross
+- Daily expenses eating into profits (185 CGC/day when docked)
+- Accidentally bought Fuel Cells at Suluna (157) - would lose money selling at Port Nusantara (88)!
+- Sold back at same price (no spread) - lesson learned about trade direction
+
+### Session 3 Continued (Claude Code Playtest)
+
+**Profitable Trade Route Found:**
+- Port Nusantara → Suluna: Fuel Cells 87-88 CGC → 157 CGC = ~70 CGC profit/unit
+- Round trip ~24h, 2 fuel
+
+**Events Encountered:**
+1. **Pirate Attack (Maelstrom Raiders)** - Chose "Surrender half cargo" with empty hold = no loss!
+2. **Inspection** at Port Nusantara - Submitted to inspection with empty cargo = no issue
+
+**Bugs Fixed:**
+- [x] **QUICK BUY/QUICK SELL buttons do nothing** - FIXED: Lifted selectedCommodity state to GameView and passed to both MarketView and GameActions. Quick Buy now buys up to 10 units, Quick Sell sells all in cargo.
+
+**What Works Well:**
+- News appears in header ticker (e.g., "Trade Agreement: Union Triad")
+- Prices fluctuate slightly over time (Fuel Cells: 88→87)
+- Events fire during docking with meaningful choices
+- Command input works reliably for all trading operations
+- "Undock before traveling" error message is helpful
+
+**Session Log (continued):**
+- Discovered profitable route: Fuel Cells (Port Nusantara 88 → Suluna 157)
+- First run: Bought 10 @ 88 = 880 CGC, sold @ 157 = 1,570 CGC, profit = 690 CGC
+- Pirate event during travel - surrendered empty cargo
+- Refueled at Suluna (3 units @ ~137 CGC each = 410 CGC)
+- Return trip: Inspection event at Port Nusantara - passed (empty cargo)
+- Second run: Bought 10 @ 87 = 870 CGC
+- Current state: Day 9, 3,605 CGC, 10 Fuel Cells in cargo, ready for Suluna

@@ -12,37 +12,37 @@ import { Icon } from '../../components/Icon'
 import { useCommand, commands } from '../../api/hooks'
 import styles from './ShipPurchase.module.css'
 
-// Ship classes available at game start
+// Ship classes available at game start (must match data/ships.yaml)
 const SHIP_CLASSES = [
   {
     id: 'shuttle',
     name: 'Shuttle',
-    description: 'Small, cheap, minimal cargo. Good for learning the ropes.',
+    description: 'Basic interplanetary transport. Minimal cargo, cheap to operate.',
     price: 5000,
-    cargo: 5,
+    cargo: 10,
     fuel: 5,
+    crew: '1-2',
+    speed: 'Slow',
+  },
+  {
+    id: 'courier',
+    name: 'Courier',
+    description: 'Fast light ship for small valuable cargo. Popular with messengers.',
+    price: 8000,
+    cargo: 5,
+    fuel: 8,
     crew: '1-2',
     speed: 'Fast',
   },
   {
-    id: 'free_merchant',
-    name: 'Free Merchant',
-    description: 'Balanced trader. The classic workhorse of the sector.',
-    price: 8000,
-    cargo: 20,
+    id: 'worn_merchant',
+    name: 'Worn Free Merchant',
+    description: 'Old but serviceable trader. Good cargo space, needs maintenance.',
+    price: 12000,
+    cargo: 40,
     fuel: 10,
     crew: '2-6',
     speed: 'Normal',
-  },
-  {
-    id: 'far_trader',
-    name: 'Far Trader',
-    description: 'Long-range hauler. More cargo, but slower and pricier.',
-    price: 12000,
-    cargo: 40,
-    fuel: 20,
-    crew: '4-10',
-    speed: 'Slow',
   },
 ]
 
