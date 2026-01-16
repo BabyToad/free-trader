@@ -60,8 +60,9 @@ async function request<T>(
 ): Promise<T> {
   const url = `${API_BASE_URL}${path}`
 
+  // Only set Content-Type for requests with a body
   const headers: HeadersInit = {
-    'Content-Type': 'application/json',
+    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     ...options.headers,
   }
 
