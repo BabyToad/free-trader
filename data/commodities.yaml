@@ -27,6 +27,14 @@ commodities:
     illegal: false
     category: food
 
+  - id: food
+    name: Processed Food
+    description: Generic packaged foods for stations and ships
+    basePrice: 40
+    volumePerUnit: 1
+    illegal: false
+    category: food
+
   # Minerals & Raw Materials
   - id: ore
     name: Ore
@@ -48,6 +56,38 @@ commodities:
     name: Hydrocarbons
     description: Petrochemicals and organic compounds
     basePrice: 75
+    volumePerUnit: 2
+    illegal: false
+    category: minerals
+
+  - id: transplutonic_ore
+    name: Transplutonic Ores
+    description: Serambi specialty - ultra-heavy elements for advanced metallurgy
+    basePrice: 700
+    volumePerUnit: 3
+    illegal: false
+    category: minerals
+
+  - id: industrial_solvents
+    name: Industrial Solvents
+    description: Timara specialty - exotic chemical solvents for manufacturing
+    basePrice: 150
+    volumePerUnit: 2
+    illegal: false
+    category: minerals
+
+  - id: industrial_gases
+    name: Industrial Gases
+    description: Timara specialty - rare gases for industrial processes
+    basePrice: 200
+    volumePerUnit: 2
+    illegal: false
+    category: minerals
+
+  - id: water
+    name: Water
+    description: Pure water - precious on Arcadia, common elsewhere
+    basePrice: 25
     volumePerUnit: 2
     illegal: false
     category: minerals
@@ -85,6 +125,30 @@ commodities:
     illegal: false
     category: manufactured
 
+  - id: tools
+    name: Tools
+    description: Bharat specialty - hand tools and small equipment
+    basePrice: 120
+    volumePerUnit: 1
+    illegal: false
+    category: manufactured
+
+  - id: life_support
+    name: Life Support Systems
+    description: Lazuna specialty - atmospheric processors and recyclers
+    basePrice: 450
+    volumePerUnit: 3
+    illegal: false
+    category: manufactured
+
+  - id: salvage
+    name: Salvage
+    description: Maelstrom specialty - recovered ship components and scrap
+    basePrice: 180
+    volumePerUnit: 2
+    illegal: false
+    category: manufactured
+
   # Luxury Goods
   - id: spices
     name: Void Botanist Spices
@@ -106,6 +170,14 @@ commodities:
     name: Luxury Goods
     description: High-end consumer goods
     basePrice: 500
+    volumePerUnit: 1
+    illegal: false
+    category: luxury
+
+  - id: fine_liquor
+    name: Fine Liquor
+    description: Arcadia specialty - premium spirits and wines
+    basePrice: 350
     volumePerUnit: 1
     illegal: false
     category: luxury
@@ -140,6 +212,30 @@ commodities:
     name: Medical Supplies
     description: Pharmaceuticals and medical equipment
     basePrice: 350
+    volumePerUnit: 1
+    illegal: false
+    category: tech
+
+  - id: biosynths
+    name: Biosynths
+    description: Javon specialty - synthetic biological components and organisms
+    basePrice: 550
+    volumePerUnit: 1
+    illegal: false
+    category: tech
+
+  - id: drone_swarms
+    name: Drone Swarms
+    description: Lazuna specialty - autonomous robotic systems
+    basePrice: 750
+    volumePerUnit: 2
+    illegal: false
+    category: tech
+
+  - id: photonics
+    name: Photonics
+    description: Advanced optical components and laser systems
+    basePrice: 480
     volumePerUnit: 1
     illegal: false
     category: tech

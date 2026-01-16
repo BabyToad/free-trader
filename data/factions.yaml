@@ -1,5 +1,5 @@
 # Free Trader - Factions
-# The 29 factions of the Golden Triangle (starting subset)
+# The 30 factions of the Golden Triangle
 
 factions:
   # ============================================================================
@@ -33,6 +33,27 @@ factions:
     type: trading_company
     headquarters: serambi
     tradeModifier: 1.1  # Markup, they control supply
+
+  - id: house_of_vital_artifice
+    name: House of Vital Artifice
+    description: Biotech corporation creating batchkin clone laborers. Caliphate-regulated. Quietly expanding beyond charter.
+    type: trading_company
+    headquarters: null
+    tradeModifier: 1.0
+
+  - id: hylix_ventross
+    name: Hylix-Ventross Systems
+    description: Technology corporation specializing in space travel and communications. Building a relay network in Nusantara.
+    type: trading_company
+    headquarters: null
+    tradeModifier: 0.95  # Good deals on tech
+
+  - id: waterbarons
+    name: Waterbarons
+    description: Resource cartel controlling Arcadia's water infrastructure. Founded by Haridasva's criminal families.
+    type: trading_company
+    headquarters: haridasva
+    tradeModifier: 1.15  # Monopoly pricing
 
   # ============================================================================
   # GREAT POWERS (distant but influential)
@@ -105,6 +126,27 @@ factions:
     headquarters: maelstrom_station
     tradeModifier: 0.9
 
+  - id: sun_eaters
+    name: Sun Eaters
+    description: Excommunicated Dual Monarchy space marines. Seven stolen frigates seeking lost Mandate siege missiles.
+    type: pirate
+    headquarters: null
+    tradeModifier: 0.7  # Desperate for supplies
+
+  - id: beshtala_chanko
+    name: Beshtala Chanko Society
+    description: Satellite pirates and hackers operating on the fringe. Seeking to break Counters Guild encryption.
+    type: criminal
+    headquarters: null
+    tradeModifier: 0.85  # Black market data deals
+
+  - id: syndicalists
+    name: Syndicalists
+    description: Labor movement on Arcadia backed by Cobalt Syndicate. Opposes Golden Triangle Company and Waterbarons.
+    type: labor
+    headquarters: null
+    tradeModifier: 0.95
+
   # ============================================================================
   # MILITARY/LAW ENFORCEMENT
   # ============================================================================
@@ -116,55 +158,308 @@ factions:
     headquarters: tanjung_station
     tradeModifier: 1.15  # Military markup
 
+  - id: isotropa_max_secure
+    name: Isotropa Max Secure
+    description: Corrupt private prison in Nusantara system. Sells commutations, labor contracts, and silence.
+    type: military
+    headquarters: null
+    tradeModifier: 1.0
+
   # ============================================================================
   # RELIGIOUS/MYSTICAL
   # ============================================================================
+
+  - id: mortuary_cult
+    name: Mortuary Cult (Thanatists)
+    description: Death cult preserving the dead with diamond souls. Guard ancient catacombs on Celeva.
+    type: religious
+    headquarters: celeva
+    tradeModifier: 1.1  # Rare goods from the deep
 
   - id: acolytes_brashkadesh
     name: Acolytes of Brashkadesh
     description: Worshippers of an AI/god entity. Ideological opposition to crime syndicates.
     type: religious
+    headquarters: null
+    tradeModifier: 1.0
+
+  - id: night_speakers
+    name: Night Speakers
+    description: Psychic cult wielding the Night Voice discipline. Based on Celeva, seeking the Aleph Key.
+    type: religious
     headquarters: celeva
+    tradeModifier: 1.05
+
+  - id: ashtari_cult
+    name: Ashtari Cult
+    description: Precursor worshippers in the Ashtari Cloud. Inhale sacred gases for visions. Seek the Precursor homeworld.
+    type: religious
+    headquarters: corsair_haven
+    tradeModifier: 1.0
+
+  - id: cult_of_emerald_heart
+    name: Cult of the Emerald Heart
+    description: Heretical healers with pretech Emerald Heart implants. Heal the sick but slowly lose their humanity.
+    type: religious
+    headquarters: null
+    tradeModifier: 1.0
+
+  # ============================================================================
+  # INDIGENOUS PEOPLES
+  # ============================================================================
+
+  - id: sai_peoples
+    name: Sai Peoples
+    description: Indigenous nomadic tribes of Arcadia. Expert herbalists, resist exploitation by colonial powers.
+    type: indigenous
+    headquarters: null
+    tradeModifier: 0.9  # Fair trade
+
+  - id: mindaran_clans
+    name: Mindaran Clans
+    description: Warrior clan network from Mindara. Seek trade restrictions to protect their homeworld.
+    type: indigenous
+    headquarters: null
+    tradeModifier: 1.0
+
+  # ============================================================================
+  # SECRET SOCIETIES & MYSTERIOUS
+  # ============================================================================
+
+  - id: terminus
+    name: Terminus
+    description: Mysterious faction seeking to reactivate an ancient Jump Gate. True goals unknown.
+    type: secret_society
+    headquarters: null
+    tradeModifier: 1.0
+
+  - id: circle_of_flame
+    name: Circle of Flame
+    description: Secretive organization with unknown goals. Members spread across all factions.
+    type: secret_society
+    headquarters: null
+    tradeModifier: 1.0
+
+  - id: ghosts
+    name: Ghosts
+    description: Half-phased beings from a psychic mishap. Possess hosts, seek to return to baseline existence.
+    type: anomaly
+    headquarters: null
     tradeModifier: 1.0
 
 # Starting reputation with factions (0 = neutral, -100 to 100 scale)
 defaultReputation:
+  # Trading/Corporate
   golden_triangle_company: 0
   counters_guild: 0
   highbeam_multistellar: 0
   twelve_finger_guilds: 0
+  house_of_vital_artifice: 0
+  hylix_ventross: 0
+  waterbarons: 0
+  # Great Powers
   caliphate: 0
   dual_monarchy: 0
   cathay: 0
   ispanian: 0
+  # Criminal Syndicates
   ashen_knives: 0
   haridasva_cartel: 0
   union_triad: 0
   maelstrom_corsairs: -20  # Pirates start unfriendly
   cobalt_syndicate: 0
+  sun_eaters: -30  # Excommunicated marines, hostile
+  beshtala_chanko: -10  # Fringe hackers, suspicious of outsiders
+  syndicalists: 0
+  # Military
   fifth_legion: 10  # Slight positive, you're not a criminal... yet
+  isotropa_max_secure: 0
+  # Religious/Mystical
+  mortuary_cult: 0
   acolytes_brashkadesh: 0
+  night_speakers: -10  # Secretive, suspicious of outsiders
+  ashtari_cult: 0
+  cult_of_emerald_heart: 0
+  # Indigenous
+  sai_peoples: 0
+  mindaran_clans: 0
+  # Secret Societies/Mysterious
+  terminus: -20  # Unknown, assume cautious
+  circle_of_flame: 0
+  ghosts: -30  # Anomalous, dangerous
 
 # Faction relationships affect how acting for one affects standing with another
+# Values: -100 (mortal enemies) to +100 (close allies)
+# Acting for one faction affects standing with related factions
 factionRelationships:
-  # Legion vs criminals
+  # ============================================================================
+  # MILITARY / LAW ENFORCEMENT
+  # ============================================================================
   fifth_legion:
     maelstrom_corsairs: -80
+    sun_eaters: -70
     haridasva_cartel: -60
     ashen_knives: -40
     union_triad: -50
+    cobalt_syndicate: -30
+    isotropa_max_secure: 40  # Both provide "security"
 
-  # Corsairs vs law
+  isotropa_max_secure:
+    fifth_legion: 40
+    maelstrom_corsairs: -50
+    haridasva_cartel: 20  # Corrupt dealings
+    cobalt_syndicate: -40
+
+  # ============================================================================
+  # PIRATES
+  # ============================================================================
   maelstrom_corsairs:
     fifth_legion: -80
     golden_triangle_company: -40
+    sun_eaters: 30  # Fellow pirates
+    ashtari_cult: 40  # Share Ashtari Cloud territory
+    cobalt_syndicate: 50  # Both anti-establishment
 
-  # Company vs independent traders
+  sun_eaters:
+    dual_monarchy: -90  # Excommunicated from
+    fifth_legion: -70
+    maelstrom_corsairs: 30
+    golden_triangle_company: -50
+
+  # ============================================================================
+  # TRADING COMPANIES
+  # ============================================================================
   golden_triangle_company:
     maelstrom_corsairs: -40
     cobalt_syndicate: -30
+    syndicalists: -50  # Labor opposition
+    caliphate: 60  # Chartered by them
+    counters_guild: 40  # Financial backing
+    waterbarons: 30  # Business allies
 
-  # Cartels compete
+  highbeam_multistellar:
+    cobalt_syndicate: -20  # Labor tensions
+    maelstrom_corsairs: -30
+    hylix_ventross: 40  # Tech partners
+
+  waterbarons:
+    haridasva_cartel: 50  # Same founders
+    syndicalists: -70  # Oppose each other
+    golden_triangle_company: 30
+    sai_peoples: -40  # Exploit indigenous
+
+  twelve_finger_guilds:
+    maelstrom_corsairs: -20
+    mortuary_cult: -30  # Compete for Celeva resources
+
+  # ============================================================================
+  # CRIMINAL SYNDICATES
+  # ============================================================================
   haridasva_cartel:
-    ashen_knives: -30
+    ashen_knives: -30  # Competing syndicates
     union_triad: -20
+    waterbarons: 50  # Same origins
+    fifth_legion: -60
+    syndicalists: -40  # Oppose labor movement
+
+  ashen_knives:
+    haridasva_cartel: -30
+    union_triad: -20
+    fifth_legion: -40
+
+  union_triad:
+    haridasva_cartel: -20
+    ashen_knives: -20
+    cathay: 30  # Cathayan cultural ties
+
+  cobalt_syndicate:
+    golden_triangle_company: -30
+    syndicalists: 70  # Allied labor movements
+    highbeam_multistellar: -20
+    maelstrom_corsairs: 50
+    fifth_legion: -30
+
+  syndicalists:
+    cobalt_syndicate: 70  # Backed by them
+    golden_triangle_company: -50
+    waterbarons: -70
+    haridasva_cartel: -40
+
+  beshtala_chanko:
+    counters_guild: -70  # Primary target
+    fifth_legion: -50  # Law enforcement
+    cobalt_syndicate: 30  # Shared anti-establishment sentiment
+
+  # ============================================================================
+  # GREAT POWERS
+  # ============================================================================
+  caliphate:
+    golden_triangle_company: 60  # Chartered them
+    house_of_vital_artifice: 40  # Regulate them
+    dual_monarchy: -20
+    ispanian: -30
+
+  dual_monarchy:
+    sun_eaters: -90  # Excommunicated them
+    caliphate: -20
+    cathay: -10
+
+  cathay:
+    union_triad: 30
+    dual_monarchy: -10
+    ispanian: -20
+
+  ispanian:
+    caliphate: -30
+    cathay: -20
+
+  # ============================================================================
+  # RELIGIOUS/MYSTICAL
+  # ============================================================================
+  mortuary_cult:
+    night_speakers: 40  # Both on Celeva
+    twelve_finger_guilds: -30  # Compete for resources
+    acolytes_brashkadesh: -50  # Ideological enemies
+
+  night_speakers:
+    mortuary_cult: 40  # Celeva allies
+    ghosts: 30  # Psychic connection
+    acolytes_brashkadesh: -40
+
+  ashtari_cult:
+    maelstrom_corsairs: 40  # Share territory
+    terminus: 30  # Both seek Precursor tech
+
+  acolytes_brashkadesh:
+    mortuary_cult: -50  # Oppose death cult
+    night_speakers: -40
+    ashen_knives: -60  # Oppose crime
+
+  cult_of_emerald_heart:
+    house_of_vital_artifice: -30  # Heretical biotech
+
+  # ============================================================================
+  # INDIGENOUS PEOPLES
+  # ============================================================================
+  sai_peoples:
+    waterbarons: -40  # Exploited by them
+    haridasva_cartel: -30
+    syndicalists: 20  # Some common cause
+
+  mindaran_clans:
+    golden_triangle_company: -50  # Oppose free trade
+    hylix_ventross: -30
+
+  # ============================================================================
+  # SECRET SOCIETIES & MYSTERIOUS
+  # ============================================================================
+  terminus:
+    ashtari_cult: 30  # Both seek Precursor secrets
+    counters_guild: -20  # Mysterious opposition
+
+  circle_of_flame:
+    # Unknown goals, minimal known relationships
+    terminus: -20
+
+  ghosts:
+    night_speakers: 30  # Psychic affinity

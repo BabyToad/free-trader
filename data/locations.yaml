@@ -14,9 +14,9 @@ systems:
     name: Zhourao
     description: Mining world with competing city-states. Source of sipopa plants.
 
-  - id: maelstrom
-    name: Maelstrom
-    description: Gas giant with hidden pirate base. Dangerous but profitable.
+  - id: bharat
+    name: Bharat System
+    description: High population world. Major labor source and manufacturing hub.
 
 locations:
   # ============================================================================
@@ -27,15 +27,15 @@ locations:
   - id: javon
     systemId: nusantara
     name: Javon
-    description: Most populous moon. Earth-like, aquaculture economy. Cultural heart of local civilization.
+    description: Terraformed ocean moon with cloud spires. Cultural heart of Nusantara. Ashen Knives HQ.
     type: moon
     population: 9
-    techLevel: 3
+    techLevel: 4
     lawLevel: 3
     dockingFee: 50
     fuelAvailable: true
     repairAvailable: true
-    dominantFaction: golden_triangle_company
+    dominantFaction: ashen_knives
     coordinates: { x: 100, y: 150 }
     marketModifiers:
       exports: [aquafarm_products, textiles]
@@ -100,10 +100,10 @@ locations:
   - id: timara
     systemId: nusantara
     name: Timara
-    description: Belt settlement. Void botanist spices, hydrocarbons, exotic isotopes.
+    description: Void botanist settlement with Precursor Grail device. Insular transhumans, nearly self-sufficient.
     type: asteroid
     population: 4
-    techLevel: 3
+    techLevel: 5
     lawLevel: 2
     dockingFee: 30
     fuelAvailable: true
@@ -118,7 +118,7 @@ locations:
   - id: celeva
     systemId: nusantara
     name: Celeva
-    description: Grey cratered asteroid. Death cult presence. Precursor artifact access.
+    description: Mining asteroid with ancient catacombs. Mortuary Cult preserve the dead with diamond souls.
     type: asteroid
     population: 2
     techLevel: 4
@@ -126,12 +126,31 @@ locations:
     dockingFee: 20
     fuelAvailable: false
     repairAvailable: false
-    dominantFaction: acolytes_brashkadesh
+    dominantFaction: mortuary_cult
     coordinates: { x: 220, y: 160 }
     marketModifiers:
-      exports: [pretech]
+      exports: [pretech, precious_minerals]
       imports: [medical_supplies, fuel_cells]
       volatility: 1.3
+
+  # Asteroid Belt
+  - id: suluna
+    systemId: nusantara
+    name: Suluna
+    description: Pirate haven shipyard. Gray market modifications. Port Nusantara nearby.
+    type: planetoid
+    population: 4
+    techLevel: 3
+    lawLevel: 1
+    dockingFee: 25
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: cobalt_syndicate
+    coordinates: { x: 190, y: 90 }
+    marketModifiers:
+      exports: [ship_parts, weapons]
+      imports: [ore, fuel_cells, food]
+      volatility: 1.2
 
   # Other Nusantara locations
   - id: tanjung_station
@@ -192,18 +211,36 @@ locations:
       imports: [machinery, weapons]
       volatility: 1.0
 
+  - id: qingqiu
+    systemId: arcadia
+    name: Qingqiu
+    description: Mountain region with Ming-dynasty culture. Union Triad presence.
+    type: settlement
+    population: 5
+    techLevel: 3
+    lawLevel: 2
+    dockingFee: 35
+    fuelAvailable: true
+    repairAvailable: false
+    dominantFaction: union_triad
+    coordinates: { x: 420, y: 180 }
+    marketModifiers:
+      exports: [textiles, luxuries]
+      imports: [electronics, weapons, machinery]
+      volatility: 1.0
+
   - id: fireland
     systemId: arcadia
-    name: Fireland
-    description: Remote supply depot. Corsair and syndicate presence.
-    type: moon
+    name: Fireland Supply Depot
+    description: Frontier wilderness with Cobalt Syndicate supply depot. Sai peoples and settlers clash.
+    type: settlement
     population: 3
     techLevel: 2
     lawLevel: 1
     dockingFee: 15
     fuelAvailable: true
     repairAvailable: false
-    dominantFaction: maelstrom_corsairs
+    dominantFaction: cobalt_syndicate
     coordinates: { x: 450, y: 100 }
     marketModifiers:
       exports: [weapons, narcotics]
@@ -250,14 +287,32 @@ locations:
       imports: [electronics, luxuries, narcotics]
       volatility: 1.0
 
+  - id: yaluo
+    systemId: zhourao
+    name: League of Yaluo
+    description: Mining confederation. Broke from Mianjin oligarchs. Exceptional ore refinement.
+    type: planet
+    population: 4
+    techLevel: 3
+    lawLevel: 2
+    dockingFee: 35
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: null
+    coordinates: { x: 360, y: 300 }
+    marketModifiers:
+      exports: [ore, precious_minerals]
+      imports: [machinery, food, electronics]
+      volatility: 1.1
+
   # ============================================================================
-  # MAELSTROM
+  # ASHTARI CLOUD (within Nusantara, the gas giant)
   # ============================================================================
 
   - id: maelstrom_station
-    systemId: maelstrom
+    systemId: nusantara
     name: Maelstrom Station
-    description: Highbeam Multistellar shipyard. Contested space, high risk.
+    description: Highbeam Multistellar shipyard in the Ashtari Cloud. Contested space, high risk.
     type: station
     population: 4
     techLevel: 4
@@ -266,16 +321,16 @@ locations:
     fuelAvailable: true
     repairAvailable: true
     dominantFaction: highbeam_multistellar
-    coordinates: { x: 150, y: 350 }
+    coordinates: { x: 50, y: 180 }
     marketModifiers:
       exports: [ship_parts]
       imports: [ore, precious_minerals, fuel_cells]
       volatility: 1.3
 
   - id: corsair_haven
-    systemId: maelstrom
+    systemId: nusantara
     name: Corsair Haven
-    description: Hidden pirate base in gas giant atmosphere. Black market hub.
+    description: Hidden pirate base deep in the Ashtari Cloud storm. Black market hub.
     type: station
     population: 3
     techLevel: 3
@@ -284,11 +339,33 @@ locations:
     fuelAvailable: true
     repairAvailable: true
     dominantFaction: maelstrom_corsairs
-    coordinates: { x: 120, y: 380 }
+    coordinates: { x: 30, y: 200 }
     marketModifiers:
       exports: [weapons, pretech]
       imports: [narcotics, slaves, luxuries]
       volatility: 1.5
+
+  # ============================================================================
+  # BHARAT SYSTEM
+  # ============================================================================
+
+  - id: bharat
+    systemId: bharat
+    name: Bharat
+    description: Massive population world. Labor export and tool manufacturing. Controversial practices.
+    type: planet
+    population: 10
+    techLevel: 3
+    lawLevel: 3
+    dockingFee: 40
+    fuelAvailable: true
+    repairAvailable: true
+    dominantFaction: null
+    coordinates: { x: 500, y: 300 }
+    marketModifiers:
+      exports: [slaves, tools, textiles]
+      imports: [food, electronics, luxuries]
+      volatility: 0.9
 
 # Travel routes (base hours between locations)
 routes:
@@ -347,7 +424,33 @@ routes:
     fuelCost: 2
     hazardLevel: 0.15
 
-  # Inter-system routes (longer, riskier)
+  # Suluna routes (pirate shipyard near Port Nusantara)
+  - from: port_nusantara
+    to: suluna
+    baseHours: 12
+    fuelCost: 1
+    hazardLevel: 0.15
+
+  - from: suluna
+    to: timara
+    baseHours: 24
+    fuelCost: 2
+    hazardLevel: 0.2
+
+  # Ashtari Cloud / Maelstrom routes (within Nusantara)
+  - from: javon
+    to: maelstrom_station
+    baseHours: 36
+    fuelCost: 3
+    hazardLevel: 0.25
+
+  - from: maelstrom_station
+    to: corsair_haven
+    baseHours: 24
+    fuelCost: 3
+    hazardLevel: 0.4
+
+  # Inter-system routes (spike drill jumps, longer, riskier)
   - from: port_nusantara
     to: haridasva
     baseHours: 168
@@ -361,15 +464,22 @@ routes:
     hazardLevel: 0.15
 
   - from: port_nusantara
-    to: maelstrom_station
-    baseHours: 120
-    fuelCost: 10
-    hazardLevel: 0.3
+    to: bharat
+    baseHours: 192
+    fuelCost: 14
+    hazardLevel: 0.15
 
+  # Arcadia intra-system
   - from: haridasva
     to: plantagenia
     baseHours: 48
     fuelCost: 4
+    hazardLevel: 0.1
+
+  - from: haridasva
+    to: qingqiu
+    baseHours: 36
+    fuelCost: 3
     hazardLevel: 0.1
 
   - from: haridasva
@@ -378,14 +488,27 @@ routes:
     fuelCost: 6
     hazardLevel: 0.25
 
+  - from: qingqiu
+    to: fireland
+    baseHours: 48
+    fuelCost: 4
+    hazardLevel: 0.2
+
+  # Zhourao intra-system
   - from: zushan
     to: mianjin
     baseHours: 36
     fuelCost: 3
     hazardLevel: 0.1
 
-  - from: maelstrom_station
-    to: corsair_haven
+  - from: zushan
+    to: yaluo
+    baseHours: 48
+    fuelCost: 4
+    hazardLevel: 0.1
+
+  - from: mianjin
+    to: yaluo
     baseHours: 24
-    fuelCost: 3
-    hazardLevel: 0.4
+    fuelCost: 2
+    hazardLevel: 0.1
