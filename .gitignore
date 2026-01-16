@@ -26,6 +26,9 @@ coverage/
 .env
 .env.local
 
+# Claude Code local settings
+.claude/settings.local.json
+
 # Save files (optional - you might want these)
 # .free-trader/
 tmpclaude-*
