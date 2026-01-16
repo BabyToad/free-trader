@@ -120,8 +120,56 @@ async function main() {
     return { log: session.getLog(count ? parseInt(count, 10) : 20) };
   });
 
+  // Get map data (locations, routes, systems)
+  fastify.get('/games/:id/map', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const session = manager.getSession(id);
+    if (!session) {
+      reply.status(404);
+      return { error: 'Session not found' };
+    }
+    return session.getMapData();
+  });
+
+  // Query state by path (e.g., /games/:id/state/news, /games/:id/state/player.credits)
+  fastify.get('/games/:id/state/:path', async (request, reply) => {
+    const { id, path } = request.params as { id: string; path: string };
+
+    const session = manager.getSession(id);
+    if (!session) {
+      reply.status(404);
+      return { error: 'Session not found' };
+    }
+
+    const state = session.getState();
+
+    // Helper to get nested value by dot-notation path
+    function getByPath(obj: unknown, path: string): unknown {
+      const parts = path.split('.');
+      let current: unknown = obj;
+      for (const part of parts) {
+        if (current === null || current === undefined) return undefined;
+        if (typeof current === 'object') {
+          current = (current as Record<string, unknown>)[part];
+        } else {
+          return undefined;
+        }
+      }
+      return current;
+    }
+
+    const value = getByPath(state, path);
+
+    if (value === undefined) {
+      reply.status(404);
+      return { error: `Path not found: ${path}` };
+    }
+
+    return { success: true, path, value };
+  });
+
   // Start server
-  const port = parseInt(process.env.PORT ?? '3000', 10);
+  const port = parseInt(process.env.PORT ?? '3100', 10);
   const host = process.env.HOST ?? '0.0.0.0';
 
   try {

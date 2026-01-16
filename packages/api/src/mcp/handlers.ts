@@ -76,6 +76,43 @@ function parseCommand(cmdString: string): Command | null {
         type: 'set_speed',
         speed: parseInt(parts[1] ?? '1', 10) as 0 | 1 | 2 | 3,
       };
+    case 'jettison':
+      return {
+        type: 'jettison',
+        commodity: parts[1] ?? '',
+        quantity: parseInt(parts[2] ?? '1', 10),
+      };
+    case 'respond_event':
+      return {
+        type: 'respond_event',
+        eventId: parts[1] ?? '',
+        choiceId: parts[2] ?? '',
+      };
+    case 'news':
+      return {
+        type: 'news',
+        count: parts[1] ? parseInt(parts[1], 10) : undefined,
+      };
+    case 'missions':
+    case 'list_missions':
+      return { type: 'list_missions' };
+    case 'mission_status':
+      return { type: 'mission_status' };
+    case 'accept_mission':
+      return {
+        type: 'accept_mission',
+        missionId: parts[1] ?? '',
+      };
+    case 'abandon_mission':
+      return {
+        type: 'abandon_mission',
+        missionId: parts[1] ?? '',
+      };
+    case 'complete_mission':
+      return {
+        type: 'complete_mission',
+        missionId: parts[1] ?? '',
+      };
     default:
       return null;
   }
