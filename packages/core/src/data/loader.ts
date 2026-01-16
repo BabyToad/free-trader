@@ -12,6 +12,7 @@ import type {
   TravelRoute,
   Faction,
   ShipClass,
+  ShipUpgrade,
   ExchangeRates,
   FactionReputation,
 } from '../types.js';
@@ -312,11 +313,156 @@ export const DEFAULT_FACTIONS: Faction[] = [
 ];
 
 export const DEFAULT_SHIP_CLASSES: ShipClass[] = [
-  { id: 'shuttle', name: 'Shuttle', description: 'Basic transport', cargoCapacity: 10, fuelCapacity: 5, crewMin: 1, crewMax: 2, hullPoints: 10, speed: 0.8, basePrice: 5000, maintenanceCost: 10 },
-  { id: 'courier', name: 'Courier', description: 'Fast light ship', cargoCapacity: 5, fuelCapacity: 8, crewMin: 1, crewMax: 2, hullPoints: 8, speed: 1.3, basePrice: 8000, maintenanceCost: 15 },
-  { id: 'worn_merchant', name: 'Worn Free Merchant', description: 'Old but serviceable', cargoCapacity: 40, fuelCapacity: 10, crewMin: 2, crewMax: 6, hullPoints: 15, speed: 1.0, basePrice: 12000, maintenanceCost: 25 },
-  { id: 'free_merchant', name: 'Free Merchant', description: 'Standard trader', cargoCapacity: 50, fuelCapacity: 15, crewMin: 2, crewMax: 8, hullPoints: 25, speed: 1.0, basePrice: 50000, maintenanceCost: 40 },
-  { id: 'bulk_freighter', name: 'Bulk Freighter', description: 'Maximum cargo', cargoCapacity: 100, fuelCapacity: 20, crewMin: 3, crewMax: 10, hullPoints: 30, speed: 0.7, basePrice: 80000, maintenanceCost: 60 },
+  { id: 'shuttle', name: 'Shuttle', description: 'Basic transport', cargoCapacity: 10, fuelCapacity: 5, crewMin: 1, crewMax: 2, hullPoints: 10, speed: 0.8, basePrice: 5000, maintenanceCost: 10, upgradeSlots: 2 },
+  { id: 'courier', name: 'Courier', description: 'Fast light ship', cargoCapacity: 5, fuelCapacity: 8, crewMin: 1, crewMax: 2, hullPoints: 8, speed: 1.3, basePrice: 8000, maintenanceCost: 15, upgradeSlots: 2 },
+  { id: 'worn_merchant', name: 'Worn Free Merchant', description: 'Old but serviceable', cargoCapacity: 40, fuelCapacity: 10, crewMin: 2, crewMax: 6, hullPoints: 15, speed: 1.0, basePrice: 12000, maintenanceCost: 25, upgradeSlots: 3 },
+  { id: 'free_merchant', name: 'Free Merchant', description: 'Standard trader', cargoCapacity: 50, fuelCapacity: 15, crewMin: 2, crewMax: 8, hullPoints: 25, speed: 1.0, basePrice: 50000, maintenanceCost: 40, upgradeSlots: 4 },
+  { id: 'bulk_freighter', name: 'Bulk Freighter', description: 'Maximum cargo', cargoCapacity: 100, fuelCapacity: 20, crewMin: 3, crewMax: 10, hullPoints: 30, speed: 0.7, basePrice: 80000, maintenanceCost: 60, upgradeSlots: 5 },
+];
+
+export const DEFAULT_UPGRADES: ShipUpgrade[] = [
+  // ============================================================================
+  // BASIC UPGRADES (No faction requirement) - 1,500-3,500 CGC
+  // ============================================================================
+  {
+    id: 'cargo_expansion_basic',
+    name: 'Cargo Hold Expansion',
+    description: 'Modular cargo containers that increase hold capacity.',
+    category: 'cargo',
+    basePrice: 2000,
+    slotCost: 1,
+    maxStack: 3,
+    maintenanceIncrease: 2,
+    effects: [{ type: 'cargo_capacity', value: 10, stackDecrement: 2 }],  // +10, +8, +6
+  },
+  {
+    id: 'fuel_tank_basic',
+    name: 'Auxiliary Fuel Tank',
+    description: 'External fuel bladders for extended range.',
+    category: 'fuel',
+    basePrice: 1500,
+    slotCost: 1,
+    maxStack: 2,
+    maintenanceIncrease: 1,
+    effects: [{ type: 'fuel_capacity', value: 5, stackDecrement: 1 }],  // +5, +4
+  },
+  {
+    id: 'hull_plating_basic',
+    name: 'Hull Plating',
+    description: 'Reinforced armor panels for increased durability.',
+    category: 'hull',
+    basePrice: 2500,
+    slotCost: 1,
+    maxStack: 2,
+    maintenanceIncrease: 3,
+    effects: [{ type: 'hull_points', value: 5, stackDecrement: 1 }],  // +5, +4
+  },
+  {
+    id: 'fuel_optimizer_basic',
+    name: 'Fuel Optimizer',
+    description: 'Drive system tuning that reduces fuel consumption.',
+    category: 'engine',
+    basePrice: 3500,
+    slotCost: 1,
+    maxStack: 1,
+    maintenanceIncrease: 2,
+    effects: [{ type: 'fuel_efficiency', value: 10 }],  // -10% fuel use
+  },
+
+  // ============================================================================
+  // ADVANCED UPGRADES (25+ faction rep) - 3,000-5,000 CGC
+  // ============================================================================
+  {
+    id: 'cargo_bay_advanced',
+    name: 'Modular Cargo Bay',
+    description: 'Large pressurized cargo module with climate control.',
+    category: 'cargo',
+    basePrice: 4500,
+    slotCost: 2,
+    maxStack: 1,
+    maintenanceIncrease: 5,
+    effects: [{ type: 'cargo_capacity', value: 20 }],
+    factionRequirement: { factionId: 'highbeam_multistellar', minReputation: 25 },
+  },
+  {
+    id: 'speed_governor_advanced',
+    name: 'Speed Governor',
+    description: 'Drive computer override that pushes engine limits.',
+    category: 'engine',
+    basePrice: 4000,
+    slotCost: 1,
+    maxStack: 1,
+    maintenanceIncrease: 4,
+    effects: [{ type: 'speed_modifier', value: 0.1 }],  // +0.1 speed
+    factionRequirement: { factionId: 'highbeam_multistellar', minReputation: 25 },
+  },
+  {
+    id: 'efficient_drive_advanced',
+    name: 'Efficient Drive',
+    description: 'High-efficiency fuel injection system.',
+    category: 'engine',
+    basePrice: 3500,
+    slotCost: 1,
+    maxStack: 1,
+    maintenanceIncrease: 3,
+    effects: [{ type: 'fuel_efficiency', value: 15 }],  // -15% fuel use
+    factionRequirement: { factionId: 'golden_triangle_company', minReputation: 25 },
+  },
+  {
+    id: 'reinforced_hull_advanced',
+    name: 'Reinforced Hull',
+    description: 'Military-grade structural reinforcement.',
+    category: 'hull',
+    basePrice: 5000,
+    slotCost: 1,
+    maxStack: 1,
+    maintenanceIncrease: 5,
+    effects: [{ type: 'hull_points', value: 10 }],
+    factionRequirement: { factionId: 'fifth_legion', minReputation: 25 },
+  },
+
+  // ============================================================================
+  // ELITE UPGRADES (50+ faction rep) - 6,000-10,000 CGC
+  // ============================================================================
+  {
+    id: 'cargo_compression_elite',
+    name: 'Pretech Cargo Compression',
+    description: 'Mandate-era spatial compression technology. Impossible to replicate.',
+    category: 'cargo',
+    basePrice: 10000,
+    slotCost: 2,
+    maxStack: 1,
+    maintenanceIncrease: 8,
+    effects: [{ type: 'cargo_capacity', value: 25 }],
+    factionRequirement: { factionId: 'mortuary_cult', minReputation: 50 },
+  },
+  {
+    id: 'spike_drive_elite',
+    name: 'Spike Drive Tuning',
+    description: 'Expert metadimensional harmonics calibration.',
+    category: 'engine',
+    basePrice: 8000,
+    slotCost: 1,
+    maxStack: 1,
+    maintenanceIncrease: 6,
+    effects: [{ type: 'speed_modifier', value: 0.2 }],  // +0.2 speed
+    factionRequirement: { factionId: 'highbeam_multistellar', minReputation: 50 },
+  },
+  {
+    id: 'pirate_mods_elite',
+    name: 'Pirate Modifications',
+    description: 'Corsair-style ship mods: overclocked drives and scrap armor.',
+    category: 'utility',
+    basePrice: 6000,
+    slotCost: 2,
+    maxStack: 1,
+    maintenanceIncrease: 8,
+    effects: [
+      { type: 'speed_modifier', value: 0.15 },  // +0.15 speed
+      { type: 'hull_points', value: 5 },  // +5 hull
+    ],
+    factionRequirement: { factionId: 'maelstrom_corsairs', minReputation: 50 },
+  },
 ];
 
 export const DEFAULT_STARTING_REPUTATION: FactionReputation[] = [

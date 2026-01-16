@@ -210,4 +210,9 @@ export const commands = {
   pause: () => 'pause',
   resume: () => 'resume',
   setSpeed: (speed: 0 | 1 | 2 | 3) => `set_speed ${speed}`,
+  // Upgrade commands
+  listUpgrades: () => 'list_upgrades',
+  installUpgrade: (upgradeId: string) => `install_upgrade ${upgradeId}`,
+  removeUpgrade: (upgradeId: string) => `remove_upgrade ${upgradeId}`,
+  shipUpgrades: () => 'ship_upgrades',
 } as const

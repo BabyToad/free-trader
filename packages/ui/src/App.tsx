@@ -18,7 +18,7 @@ import { Toast } from './components/Toast'
 
 // Context and hooks
 import { useGameContext } from './context/GameContext'
-import { useGameStatus, useMarket, useRoutes, useLog, useCommand, commands, formatDuration, useEvents } from './api/hooks'
+import { useGameStatus, useMarket, useRoutes, useLog, useCommand, commands, formatDuration, useEvents, useUpgrades } from './api/hooks'
 import { useMapData } from './api/hooks/useMapData'
 
 // Views
@@ -986,7 +986,195 @@ function ShipView({
           </Table>
         )}
       </Panel>
+
+      {/* Ship Upgrades */}
+      <UpgradesPanel onExecute={onExecute} />
     </div>
+  )
+}
+
+/**
+ * Ship Upgrades Panel
+ */
+function UpgradesPanel({ onExecute }: { onExecute: (cmd: string) => Promise<unknown> }) {
+  const { available, installed, stored, slotsUsed, slotsTotal, isLoading, refresh } = useUpgrades()
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+
+  const filteredAvailable = selectedCategory
+    ? available.filter(u => u.category === selectedCategory)
+    : available
+
+  const categories = ['cargo', 'fuel', 'hull', 'engine', 'utility']
+
+  const handleInstall = async (upgradeId: string) => {
+    await onExecute(commands.installUpgrade(upgradeId))
+    await refresh()
+  }
+
+  const handleRemove = async (upgradeId: string) => {
+    await onExecute(commands.removeUpgrade(upgradeId))
+    await refresh()
+  }
+
+  if (isLoading) {
+    return (
+      <Panel title="Ship Upgrades" level="panel">
+        <div style={{ textAlign: 'center', padding: 'var(--space-4)', color: 'var(--amber-dim)' }}>
+          <Spinner size="sm" label="Loading upgrades..." />
+        </div>
+      </Panel>
+    )
+  }
+
+  return (
+    <Panel title={`Ship Upgrades (${slotsUsed}/${slotsTotal} slots)`} level="panel">
+      {/* Installed Upgrades */}
+      {installed.length > 0 && (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <h4 style={{ color: 'var(--amber)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }}>
+            Installed
+          </h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            {installed.map((upgrade, idx) => (
+              <div
+                key={`${upgrade.upgradeId}-${idx}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 'var(--space-2) var(--space-3)',
+                  background: 'var(--bg-highlight)',
+                  border: '1px solid var(--profit)',
+                  borderRadius: '2px',
+                }}
+              >
+                <div>
+                  <div style={{ color: 'var(--amber-bright)', fontWeight: 500 }}>
+                    {upgrade.name}
+                    {upgrade.stackNumber > 1 && (
+                      <span style={{ color: 'var(--amber-dim)', marginLeft: 'var(--space-2)' }}>
+                        (#{upgrade.stackNumber})
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ color: 'var(--profit)', fontSize: 'var(--text-xs)' }}>
+                    {upgrade.effectsDescription}
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => handleRemove(upgrade.upgradeId)}
+                  title={`Remove for ${upgrade.removalCostFormatted}`}
+                >
+                  Remove ({upgrade.removalCostFormatted})
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Stored Upgrades */}
+      {stored.length > 0 && (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <h4 style={{ color: 'var(--amber)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }}>
+            In Storage (free to install)
+          </h4>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+            {stored.map((upgrade, idx) => (
+              <Button
+                key={`${upgrade.upgradeId}-${idx}`}
+                size="sm"
+                onClick={() => handleInstall(upgrade.upgradeId)}
+                title={upgrade.description}
+              >
+                {upgrade.name}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Category Filter */}
+      <div style={{ marginBottom: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <Button
+            size="sm"
+            variant={selectedCategory === null ? 'primary' : 'secondary'}
+            onClick={() => setSelectedCategory(null)}
+          >
+            All
+          </Button>
+          {categories.map(cat => (
+            <Button
+              key={cat}
+              size="sm"
+              variant={selectedCategory === cat ? 'primary' : 'secondary'}
+              onClick={() => setSelectedCategory(cat)}
+            >
+              {cat.charAt(0).toUpperCase() + cat.slice(1)}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Available Upgrades */}
+      {filteredAvailable.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: 'var(--space-4)', color: 'var(--amber-dim)', fontStyle: 'italic' }}>
+          <Icon name="ship" size="lg" />
+          <p style={{ marginTop: 'var(--space-2)' }}>No upgrades available</p>
+        </div>
+      ) : (
+        <Table>
+          <TableHead>
+            <TableRow hoverable={false}>
+              <TableHeaderCell>Upgrade</TableHeaderCell>
+              <TableHeaderCell align="right">Price</TableHeaderCell>
+              <TableHeaderCell align="center">Slots</TableHeaderCell>
+              <TableHeaderCell align="center">Action</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filteredAvailable.map((upgrade) => (
+              <TableRow key={upgrade.id}>
+                <TableCell>
+                  <div>
+                    <span style={{ color: 'var(--amber-bright)' }}>{upgrade.name}</span>
+                    {upgrade.currentStack > 0 && (
+                      <span style={{ color: 'var(--profit)', marginLeft: 'var(--space-2)', fontSize: 'var(--text-xs)' }}>
+                        ({upgrade.currentStack}/{upgrade.maxStack})
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ color: 'var(--amber-dim)', fontSize: 'var(--text-xs)' }}>
+                    {upgrade.effectsDescription}
+                  </div>
+                  {upgrade.factionRequired && !upgrade.factionRequired.hasRequiredRep && (
+                    <div style={{ color: 'var(--warning)', fontSize: 'var(--text-xs)' }}>
+                      Requires {upgrade.factionRequired.minReputation}+ rep with {upgrade.factionRequired.factionName}
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell numeric>{upgrade.priceFormatted}</TableCell>
+                <TableCell align="center">{upgrade.slotCost}</TableCell>
+                <TableCell align="center">
+                  {upgrade.canInstall ? (
+                    <Button size="sm" onClick={() => handleInstall(upgrade.id)}>
+                      Install
+                    </Button>
+                  ) : (
+                    <span style={{ color: 'var(--amber-dim)', fontSize: 'var(--text-xs)' }}>
+                      {upgrade.cannotInstallReason}
+                    </span>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </Panel>
   )
 }
 

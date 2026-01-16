@@ -18,6 +18,8 @@ import type {
   CrewRole,
   LocationId,
   CommodityId,
+  UpgradeId,
+  InstalledUpgrade,
   MarketState,
   LogEntry,
   PlayerCompany,
@@ -32,6 +34,7 @@ import {
   DEFAULT_ROUTES,
   DEFAULT_FACTIONS,
   DEFAULT_SHIP_CLASSES,
+  DEFAULT_UPGRADES,
   DEFAULT_EXCHANGE_RATES,
   DEFAULT_STARTING_REPUTATION,
   STARTING_CREDITS,
@@ -92,6 +95,9 @@ export class Game {
     const shipClasses = Object.fromEntries(
       DEFAULT_SHIP_CLASSES.map((s) => [s.id, s])
     );
+    const upgrades = Object.fromEntries(
+      DEFAULT_UPGRADES.map((u) => [u.id, u])
+    );
 
     // Initialize markets with randomized prices
     const markets = this.initializeMarkets(locations, commodities);
@@ -112,6 +118,7 @@ export class Game {
       factions,
       commodities,
       shipClasses,
+      upgrades,
       markets,
       exchangeRates: DEFAULT_EXCHANGE_RATES,
       npcShips: {},
@@ -146,6 +153,7 @@ export class Game {
       ships: [],
       crew: [],
       reputation: DEFAULT_STARTING_REPUTATION.map(r => ({ ...r })),
+      storedUpgrades: [],
       employedAs: undefined,
       stats: {
         totalProfits: 0,
@@ -268,6 +276,14 @@ export class Game {
         return this.cmdMissionStatus();
       case 'news':
         return this.cmdNews(command.count);
+      case 'list_upgrades':
+        return this.cmdListUpgrades();
+      case 'install_upgrade':
+        return this.cmdInstallUpgrade(command.upgradeId);
+      case 'remove_upgrade':
+        return this.cmdRemoveUpgrade(command.upgradeId);
+      case 'ship_upgrades':
+        return this.cmdShipUpgrades();
       default:
         return { success: false, message: 'Unknown command', error: 'UNKNOWN_COMMAND' };
     }
@@ -503,22 +519,28 @@ export class Game {
       return { success: false, message: `No route from ${currentLocation} to ${destinationId}`, error: 'NO_ROUTE' };
     }
 
-    // Check fuel
-    if (this.state.playerShip.fuel < route.fuelCost) {
-      return { success: false, message: `Insufficient fuel. Need ${route.fuelCost}, have ${this.state.playerShip.fuel}.`, error: 'INSUFFICIENT_FUEL' };
-    }
-
     // Check crew
     const shipClass = this.state.shipClasses[this.state.playerShip.classId];
     if (this.state.playerShip.crew.length < shipClass.crewMin) {
       return { success: false, message: `Need at least ${shipClass.crewMin} crew to travel.`, error: 'INSUFFICIENT_CREW' };
     }
 
-    // Calculate travel time (modified by ship speed)
-    const travelHours = Math.round(route.baseHours / shipClass.speed);
+    // Get effective ship stats (includes upgrades)
+    const effectiveStats = this.getEffectiveShipStats();
+
+    // Calculate fuel cost with efficiency
+    const effectiveFuelCost = Math.max(1, Math.floor(route.fuelCost * effectiveStats.fuelEfficiency));
+
+    // Check fuel with effective cost
+    if (this.state.playerShip.fuel < effectiveFuelCost) {
+      return { success: false, message: `Insufficient fuel. Need ${effectiveFuelCost}, have ${this.state.playerShip.fuel}.`, error: 'INSUFFICIENT_FUEL' };
+    }
+
+    // Calculate travel time (modified by effective speed)
+    const travelHours = Math.round(route.baseHours / effectiveStats.speed);
 
     // Consume fuel and start travel
-    this.state.playerShip.fuel -= route.fuelCost;
+    this.state.playerShip.fuel -= effectiveFuelCost;
     this.state.playerShip.travelRoute = {
       from: currentLocation,
       to: destinationId,
@@ -531,7 +553,7 @@ export class Game {
       time: this.state.time,
       type: 'travel',
       message: `Departed for ${destination.name}. ETA: ${travelHours} hours.`,
-      details: { from: currentLocation, to: destinationId, travelHours, fuelUsed: route.fuelCost },
+      details: { from: currentLocation, to: destinationId, travelHours, fuelUsed: effectiveFuelCost },
     };
     this.state.log.push(log);
 
@@ -672,8 +694,8 @@ export class Game {
       return { success: false, message: 'No repair facilities at this location.', error: 'NO_REPAIRS_AVAILABLE' };
     }
 
-    const shipClass = this.state.shipClasses[this.state.playerShip.classId];
-    const damage = shipClass.hullPoints - this.state.playerShip.hull;
+    const effectiveStats = this.getEffectiveShipStats();
+    const damage = effectiveStats.hullPoints - this.state.playerShip.hull;
     if (damage === 0) {
       return { success: false, message: 'Ship is already fully repaired.', error: 'NO_DAMAGE' };
     }
@@ -684,7 +706,7 @@ export class Game {
     }
 
     this.state.player.credits -= cost;
-    this.state.playerShip.hull = shipClass.hullPoints;
+    this.state.playerShip.hull = effectiveStats.hullPoints;
 
     const log: LogEntry = {
       time: this.state.time,
@@ -738,6 +760,7 @@ export class Game {
         items: [],
       },
       crew: [],
+      upgrades: [],
       locationId: startLocation,
       docked: true,
       travelRoute: undefined,
@@ -1096,6 +1119,337 @@ export class Game {
   }
 
   // --------------------------------------------------------------------------
+  // UPGRADE COMMANDS
+  // --------------------------------------------------------------------------
+
+  private cmdListUpgrades(): CommandResult {
+    if (!this.state.playerShip) {
+      return { success: false, message: 'You need a ship to view upgrades.', error: 'NO_SHIP' };
+    }
+    if (!this.state.playerShip.docked) {
+      return { success: false, message: 'You must be docked to view upgrades.', error: 'NOT_DOCKED' };
+    }
+
+    const locationId = this.state.playerShip.locationId!;
+    const location = this.state.locations[locationId];
+    if (!location.repairAvailable) {
+      return { success: false, message: 'No shipyard at this location.', error: 'NO_SHIPYARD' };
+    }
+
+    // Get all upgrades the player can see (meets faction requirements)
+    const availableUpgrades: string[] = [];
+    for (const upgrade of Object.values(this.state.upgrades)) {
+      // Check faction requirement
+      if (upgrade.factionRequirement) {
+        const playerRep = this.state.player.reputation.find(
+          r => r.factionId === upgrade.factionRequirement!.factionId
+        );
+        if (!playerRep || playerRep.reputation < upgrade.factionRequirement.minReputation) {
+          continue; // Skip upgrades player doesn't have reputation for
+        }
+      }
+
+      const effectsDesc = upgrade.effects.map(e => {
+        switch (e.type) {
+          case 'cargo_capacity': return `+${e.value} cargo`;
+          case 'fuel_capacity': return `+${e.value} fuel`;
+          case 'fuel_efficiency': return `-${e.value}% fuel use`;
+          case 'hull_points': return `+${e.value} hull`;
+          case 'speed_modifier': return `+${e.value} speed`;
+        }
+      }).join(', ');
+
+      availableUpgrades.push(
+        `${upgrade.name} (${upgrade.id}): ${upgrade.basePrice} CGC, ${upgrade.slotCost} slot(s) - ${effectsDesc}`
+      );
+    }
+
+    if (availableUpgrades.length === 0) {
+      return { success: true, message: 'No upgrades available at this location.' };
+    }
+
+    return {
+      success: true,
+      message: `Available upgrades:\n${availableUpgrades.join('\n')}`,
+    };
+  }
+
+  private cmdInstallUpgrade(upgradeId: UpgradeId): CommandResult {
+    if (!this.state.playerShip) {
+      return { success: false, message: 'You need a ship to install upgrades.', error: 'NO_SHIP' };
+    }
+    if (!this.state.playerShip.docked) {
+      return { success: false, message: 'You must be docked to install upgrades.', error: 'NOT_DOCKED' };
+    }
+
+    const locationId = this.state.playerShip.locationId!;
+    const location = this.state.locations[locationId];
+    if (!location.repairAvailable) {
+      return { success: false, message: 'No shipyard at this location.', error: 'NO_SHIPYARD' };
+    }
+
+    const upgrade = this.state.upgrades[upgradeId];
+    if (!upgrade) {
+      return { success: false, message: `Unknown upgrade: ${upgradeId}`, error: 'UNKNOWN_UPGRADE' };
+    }
+
+    // Check faction requirement
+    if (upgrade.factionRequirement) {
+      const playerRep = this.state.player.reputation.find(
+        r => r.factionId === upgrade.factionRequirement!.factionId
+      );
+      if (!playerRep || playerRep.reputation < upgrade.factionRequirement.minReputation) {
+        const faction = this.state.factions[upgrade.factionRequirement.factionId];
+        return {
+          success: false,
+          message: `Need ${upgrade.factionRequirement.minReputation} reputation with ${faction?.name || upgrade.factionRequirement.factionId}.`,
+          error: 'INSUFFICIENT_REPUTATION',
+        };
+      }
+    }
+
+    // Check for stored upgrade first (free installation)
+    const storedIndex = this.state.player.storedUpgrades.findIndex(s => s.upgradeId === upgradeId);
+    const useStored = storedIndex >= 0;
+
+    // Check funds if not using stored
+    if (!useStored && upgrade.basePrice > this.state.player.credits) {
+      return { success: false, message: `Insufficient funds. Need ${upgrade.basePrice} CGC.`, error: 'INSUFFICIENT_FUNDS' };
+    }
+
+    // Count current stacks of this upgrade
+    const currentStacks = this.state.playerShip.upgrades.filter(u => u.upgradeId === upgradeId).length;
+    if (currentStacks >= upgrade.maxStack) {
+      return { success: false, message: `Maximum ${upgrade.maxStack} of this upgrade can be installed.`, error: 'MAX_STACK_REACHED' };
+    }
+
+    // Check upgrade slot availability
+    const shipClass = this.state.shipClasses[this.state.playerShip.classId];
+    const usedSlots = this.state.playerShip.upgrades.reduce((sum, u) => {
+      const upg = this.state.upgrades[u.upgradeId];
+      return sum + (upg?.slotCost ?? 0);
+    }, 0);
+    if (usedSlots + upgrade.slotCost > shipClass.upgradeSlots) {
+      return { success: false, message: `No upgrade slots available. Have ${shipClass.upgradeSlots - usedSlots}/${shipClass.upgradeSlots}.`, error: 'NO_UPGRADE_SLOTS' };
+    }
+
+    // Install the upgrade
+    const installedUpgrade: InstalledUpgrade = {
+      upgradeId,
+      installedAt: this.state.time,
+      stackNumber: currentStacks + 1,
+    };
+    this.state.playerShip.upgrades.push(installedUpgrade);
+
+    // Pay or use stored
+    if (useStored) {
+      this.state.player.storedUpgrades.splice(storedIndex, 1);
+    } else {
+      this.state.player.credits -= upgrade.basePrice;
+    }
+
+    // Update cargo capacity if needed
+    this.updateShipCargoCapacity();
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: useStored
+        ? `Installed ${upgrade.name} from storage.`
+        : `Installed ${upgrade.name} for ${upgrade.basePrice} CGC.`,
+      details: { upgradeId, cost: useStored ? 0 : upgrade.basePrice },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: useStored
+        ? `Installed ${upgrade.name} from storage.`
+        : `Installed ${upgrade.name} for ${upgrade.basePrice} CGC.`,
+      logs: [log],
+    };
+  }
+
+  private cmdRemoveUpgrade(upgradeId: UpgradeId): CommandResult {
+    if (!this.state.playerShip) {
+      return { success: false, message: 'You need a ship to remove upgrades.', error: 'NO_SHIP' };
+    }
+    if (!this.state.playerShip.docked) {
+      return { success: false, message: 'You must be docked to remove upgrades.', error: 'NOT_DOCKED' };
+    }
+
+    const locationId = this.state.playerShip.locationId!;
+    const location = this.state.locations[locationId];
+    if (!location.repairAvailable) {
+      return { success: false, message: 'No shipyard at this location.', error: 'NO_SHIPYARD' };
+    }
+
+    const upgrade = this.state.upgrades[upgradeId];
+    if (!upgrade) {
+      return { success: false, message: `Unknown upgrade: ${upgradeId}`, error: 'UNKNOWN_UPGRADE' };
+    }
+
+    // Find the upgrade with highest stack number
+    const installedUpgrades = this.state.playerShip.upgrades.filter(u => u.upgradeId === upgradeId);
+    if (installedUpgrades.length === 0) {
+      return { success: false, message: `Upgrade ${upgrade.name} is not installed.`, error: 'UPGRADE_NOT_INSTALLED' };
+    }
+
+    // Remove highest stack number first
+    const highestStack = Math.max(...installedUpgrades.map(u => u.stackNumber));
+    const indexToRemove = this.state.playerShip.upgrades.findIndex(
+      u => u.upgradeId === upgradeId && u.stackNumber === highestStack
+    );
+
+    // Calculate removal fee (20% of base price)
+    const removalFee = Math.floor(upgrade.basePrice * 0.2);
+    if (removalFee > this.state.player.credits) {
+      return { success: false, message: `Insufficient funds for removal fee. Need ${removalFee} CGC.`, error: 'INSUFFICIENT_FUNDS' };
+    }
+
+    // Remove the upgrade
+    this.state.playerShip.upgrades.splice(indexToRemove, 1);
+    this.state.player.credits -= removalFee;
+
+    // Add to storage
+    this.state.player.storedUpgrades.push({
+      upgradeId,
+      storedAt: this.state.time,
+    });
+
+    // Update cargo capacity if needed
+    this.updateShipCargoCapacity();
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Removed ${upgrade.name}. Removal fee: ${removalFee} CGC. Added to storage.`,
+      details: { upgradeId, removalFee },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Removed ${upgrade.name}. Removal fee: ${removalFee} CGC.`,
+      logs: [log],
+    };
+  }
+
+  private cmdShipUpgrades(): CommandResult {
+    if (!this.state.playerShip) {
+      return { success: false, message: 'You need a ship to view upgrades.', error: 'NO_SHIP' };
+    }
+
+    const shipClass = this.state.shipClasses[this.state.playerShip.classId];
+    const stats = this.getEffectiveShipStats();
+    const usedSlots = this.state.playerShip.upgrades.reduce((sum, u) => {
+      const upg = this.state.upgrades[u.upgradeId];
+      return sum + (upg?.slotCost ?? 0);
+    }, 0);
+
+    if (this.state.playerShip.upgrades.length === 0) {
+      return {
+        success: true,
+        message: `No upgrades installed. ${usedSlots}/${shipClass.upgradeSlots} slots used.\n` +
+          `Ship stats: ${stats.cargoCapacity} cargo, ${stats.fuelCapacity} fuel, ${stats.hullPoints} hull, ${stats.speed.toFixed(2)} speed`,
+      };
+    }
+
+    const upgradeList: string[] = [];
+    for (const installed of this.state.playerShip.upgrades) {
+      const upgrade = this.state.upgrades[installed.upgradeId];
+      if (!upgrade) continue;
+
+      const effectsDesc = upgrade.effects.map(e => {
+        const value = e.stackDecrement
+          ? e.value - (installed.stackNumber - 1) * e.stackDecrement
+          : e.value;
+        switch (e.type) {
+          case 'cargo_capacity': return `+${value} cargo`;
+          case 'fuel_capacity': return `+${value} fuel`;
+          case 'fuel_efficiency': return `-${value}% fuel use`;
+          case 'hull_points': return `+${value} hull`;
+          case 'speed_modifier': return `+${value} speed`;
+        }
+      }).join(', ');
+
+      upgradeList.push(`- ${upgrade.name}${installed.stackNumber > 1 ? ` (x${installed.stackNumber})` : ''}: ${effectsDesc}`);
+    }
+
+    return {
+      success: true,
+      message: `Installed upgrades (${usedSlots}/${shipClass.upgradeSlots} slots):\n${upgradeList.join('\n')}\n` +
+        `Effective stats: ${stats.cargoCapacity} cargo, ${stats.fuelCapacity} fuel, ${stats.hullPoints} hull, ${stats.speed.toFixed(2)} speed`,
+    };
+  }
+
+  /** Calculate effective ship stats with upgrades applied */
+  getEffectiveShipStats(): {
+    cargoCapacity: number;
+    fuelCapacity: number;
+    hullPoints: number;
+    speed: number;
+    fuelEfficiency: number;
+    maintenanceCost: number;
+  } {
+    if (!this.state.playerShip) {
+      return { cargoCapacity: 0, fuelCapacity: 0, hullPoints: 0, speed: 0, fuelEfficiency: 1.0, maintenanceCost: 0 };
+    }
+
+    const shipClass = this.state.shipClasses[this.state.playerShip.classId];
+    let cargoCapacity = shipClass.cargoCapacity;
+    let fuelCapacity = shipClass.fuelCapacity;
+    let hullPoints = shipClass.hullPoints;
+    let speed = shipClass.speed;
+    let fuelEfficiencyReduction = 0;
+    let maintenanceCost = shipClass.maintenanceCost;
+
+    for (const installed of this.state.playerShip.upgrades) {
+      const upgrade = this.state.upgrades[installed.upgradeId];
+      if (!upgrade) continue;
+
+      maintenanceCost += upgrade.maintenanceIncrease;
+
+      for (const effect of upgrade.effects) {
+        // Apply diminishing returns if stackDecrement is set
+        const value = effect.stackDecrement
+          ? effect.value - (installed.stackNumber - 1) * effect.stackDecrement
+          : effect.value;
+
+        switch (effect.type) {
+          case 'cargo_capacity':
+            cargoCapacity += value;
+            break;
+          case 'fuel_capacity':
+            fuelCapacity += value;
+            break;
+          case 'hull_points':
+            hullPoints += value;
+            break;
+          case 'speed_modifier':
+            speed += value;
+            break;
+          case 'fuel_efficiency':
+            fuelEfficiencyReduction += value;
+            break;
+        }
+      }
+    }
+
+    // Fuel efficiency is a percentage reduction
+    const fuelEfficiency = Math.max(0.1, 1 - fuelEfficiencyReduction / 100);
+
+    return { cargoCapacity, fuelCapacity, hullPoints, speed, fuelEfficiency, maintenanceCost };
+  }
+
+  /** Update ship's cargo capacity based on effective stats */
+  private updateShipCargoCapacity(): void {
+    if (!this.state.playerShip) return;
+    const stats = this.getEffectiveShipStats();
+    this.state.playerShip.cargo.capacity = stats.cargoCapacity;
+  }
+
+  // --------------------------------------------------------------------------
   // MISSION COMMANDS
   // --------------------------------------------------------------------------
 
@@ -1309,11 +1663,11 @@ export class Game {
       dockingFees = location.dockingFee;
     }
 
-    // Ship maintenance
+    // Ship maintenance (includes upgrade maintenance)
     let maintenance = 0;
     if (this.state.playerShip) {
-      const shipClass = this.state.shipClasses[this.state.playerShip.classId];
-      maintenance = shipClass.maintenanceCost;
+      const effectiveStats = this.getEffectiveShipStats();
+      maintenance = effectiveStats.maintenanceCost;
     }
 
     const totalExpenses = totalWages + dockingFees + maintenance;

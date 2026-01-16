@@ -34,3 +34,6 @@ export type { UseEventsOptions, UseEventsResult } from './useEvents'
 
 export { useContraband, getContrabandKey } from './useContraband'
 export type { UseContrabandOptions, UseContrabandResult } from './useContraband'
+
+export { useUpgrades, getUpgradesKey } from './useUpgrades'
+export type { UseUpgradesOptions, UseUpgradesResult, DisplayUpgrade, DisplayInstalledUpgrade, DisplayStoredUpgrade } from './useUpgrades'

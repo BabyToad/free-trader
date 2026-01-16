@@ -128,6 +128,59 @@ export interface TravelRoute {
 }
 
 // ============================================================================
+// SHIP UPGRADES
+// ============================================================================
+
+export type UpgradeId = string;
+
+export type UpgradeCategory =
+  | 'cargo'
+  | 'fuel'
+  | 'hull'
+  | 'engine'
+  | 'utility';
+
+export type UpgradeEffectType =
+  | 'cargo_capacity'      // +N cargo units
+  | 'fuel_capacity'       // +N fuel units
+  | 'fuel_efficiency'     // -N% fuel consumption
+  | 'hull_points'         // +N hull points
+  | 'speed_modifier';     // +N speed (additive to ship speed)
+
+export interface UpgradeEffect {
+  type: UpgradeEffectType;
+  value: number;
+  stackDecrement?: number;  // Diminishing returns: value reduced by this per stack
+}
+
+export interface ShipUpgrade {
+  id: UpgradeId;
+  name: string;
+  description: string;
+  category: UpgradeCategory;
+  basePrice: number;
+  slotCost: number;
+  maxStack: number;
+  maintenanceIncrease: number;  // Additional daily maintenance cost
+  effects: UpgradeEffect[];
+  factionRequirement?: {
+    factionId: FactionId;
+    minReputation: number;
+  };
+}
+
+export interface InstalledUpgrade {
+  upgradeId: UpgradeId;
+  installedAt: GameTime;
+  stackNumber: number;  // Which stack this is (1, 2, 3...)
+}
+
+export interface StoredUpgrade {
+  upgradeId: UpgradeId;
+  storedAt: GameTime;
+}
+
+// ============================================================================
 // SHIPS & CREW
 // ============================================================================
 
@@ -146,6 +199,7 @@ export interface ShipClass {
   speed: number;              // Travel time multiplier (1.0 = normal)
   basePrice: number;          // Purchase price in CGC
   maintenanceCost: number;    // CGC per day
+  upgradeSlots: number;       // Number of upgrade slots available
 }
 
 export interface Ship {
@@ -159,6 +213,7 @@ export interface Ship {
   fuel: number;               // Current fuel
   cargo: CargoHold;
   crew: CrewId[];
+  upgrades: InstalledUpgrade[];  // Installed ship upgrades
 
   // Location
   locationId: LocationId | null;  // null if in transit
@@ -254,6 +309,7 @@ export interface PlayerCompany {
   ships: ShipId[];
   crew: CrewMember[];
   reputation: FactionReputation[];
+  storedUpgrades: StoredUpgrade[];  // Removed upgrades in storage
 
   /** If bankrupt, player works as crew */
   employedAs?: {
@@ -524,6 +580,7 @@ export interface GameState {
   factions: Record<FactionId, Faction>;
   commodities: Record<CommodityId, Commodity>;
   shipClasses: Record<string, ShipClass>;
+  upgrades: Record<UpgradeId, ShipUpgrade>;
 
   /** Economy */
   markets: MarketState;
@@ -580,6 +637,10 @@ export type Command =
   | { type: 'complete_mission'; missionId: MissionId }
   | { type: 'mission_status' }
   | { type: 'news'; count?: number }
+  | { type: 'list_upgrades' }
+  | { type: 'install_upgrade'; upgradeId: UpgradeId }
+  | { type: 'remove_upgrade'; upgradeId: UpgradeId }
+  | { type: 'ship_upgrades' }
   | { type: 'save'; slot: string }
   | { type: 'load'; slot: string }
   | { type: 'new_game'; seed?: RandomSeed };

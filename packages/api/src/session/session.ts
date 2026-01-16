@@ -123,6 +123,8 @@ export class Session {
     const ship = this.game.getShip();
     const shipClass = ship ? state.shipClasses[ship.classId] : null;
     const location = ship?.locationId ? state.locations[ship.locationId] : null;
+    // Get effective stats with upgrades applied
+    const effectiveStats = this.game.getEffectiveShipStats();
 
     // Build cargo items with names
     const cargoItems = ship?.cargo.items.map(item => {
@@ -181,11 +183,11 @@ export class Session {
         docked: ship.docked,
         inTransit: !!ship.travelRoute,
         fuel: ship.fuel,
-        maxFuel: shipClass.fuelCapacity,
+        maxFuel: effectiveStats.fuelCapacity,
         hull: ship.hull,
-        maxHull: shipClass.hullPoints,
+        maxHull: effectiveStats.hullPoints,
         cargo: ship.cargo.used,
-        maxCargo: shipClass.cargoCapacity,
+        maxCargo: effectiveStats.cargoCapacity,
         cargoItems,
         crew: ship.crew.length,
         maxCrew: shipClass.crewMax,

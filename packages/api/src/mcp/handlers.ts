@@ -113,6 +113,21 @@ function parseCommand(cmdString: string): Command | null {
         type: 'complete_mission',
         missionId: parts[1] ?? '',
       };
+    case 'list_upgrades':
+    case 'upgrades':
+      return { type: 'list_upgrades' };
+    case 'install_upgrade':
+      return {
+        type: 'install_upgrade',
+        upgradeId: parts[1] ?? '',
+      };
+    case 'remove_upgrade':
+      return {
+        type: 'remove_upgrade',
+        upgradeId: parts[1] ?? '',
+      };
+    case 'ship_upgrades':
+      return { type: 'ship_upgrades' };
     default:
       return null;
   }
