@@ -25,7 +25,8 @@
   },
   "scripts": {
     "build": "tsup src/index.ts src/mcp.ts src/http.ts --format esm --dts --clean",
-    "dev": "tsup src/index.ts src/mcp.ts src/http.ts --format esm --dts --watch",
+    "dev": "tsup src/index.ts src/mcp.ts src/http.ts --format esm --dts --clean && node dist/http.js",
+    "dev:watch": "tsup src/index.ts src/mcp.ts src/http.ts --format esm --dts --watch",
     "start:mcp": "node dist/mcp.js",
     "start:http": "node dist/http.js",
     "test": "vitest",
