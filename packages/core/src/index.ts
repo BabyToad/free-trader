@@ -13,6 +13,12 @@ export { Game } from './simulation/game.js';
 // Utilities
 export { SeededRandom, seedFromString } from './utils/random.js';
 
+// Events
+export * from './events/index.js';
+
+// News
+export * from './news/index.js';
+
 // Data (for reference/customization)
 export {
   DEFAULT_COMMODITIES,

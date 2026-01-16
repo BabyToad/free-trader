@@ -34,21 +34,31 @@ export const DEFAULT_COMMODITIES: Commodity[] = [
   { id: 'grain', name: 'Grain', description: 'Basic foodstuffs', basePrice: 50, volumePerUnit: 1, illegal: false, category: 'food' },
   { id: 'aquafarm_products', name: 'Aquafarm Products', description: 'Javon specialty seafood', basePrice: 80, volumePerUnit: 1, illegal: false, category: 'food' },
   { id: 'livestock', name: 'Livestock', description: 'Living animals', basePrice: 200, volumePerUnit: 4, illegal: false, category: 'food' },
+  { id: 'food', name: 'Processed Food', description: 'Generic packaged foods', basePrice: 40, volumePerUnit: 1, illegal: false, category: 'food' },
 
   // Minerals
   { id: 'ore', name: 'Ore', description: 'Raw metal ores', basePrice: 30, volumePerUnit: 2, illegal: false, category: 'minerals' },
   { id: 'precious_minerals', name: 'Precious Minerals', description: 'Rare ores for tech', basePrice: 500, volumePerUnit: 1, illegal: false, category: 'minerals' },
   { id: 'hydrocarbons', name: 'Hydrocarbons', description: 'Petrochemicals', basePrice: 75, volumePerUnit: 2, illegal: false, category: 'minerals' },
+  { id: 'transplutonic_ore', name: 'Transplutonic Ores', description: 'Ultra-heavy elements for metallurgy', basePrice: 700, volumePerUnit: 3, illegal: false, category: 'minerals' },
+  { id: 'industrial_solvents', name: 'Industrial Solvents', description: 'Exotic chemical solvents', basePrice: 150, volumePerUnit: 2, illegal: false, category: 'minerals' },
+  { id: 'industrial_gases', name: 'Industrial Gases', description: 'Rare gases for industry', basePrice: 200, volumePerUnit: 2, illegal: false, category: 'minerals' },
+  { id: 'water', name: 'Water', description: 'Pure water - precious on Arcadia', basePrice: 25, volumePerUnit: 2, illegal: false, category: 'minerals' },
 
   // Manufactured
   { id: 'machinery', name: 'Machinery', description: 'Industrial equipment', basePrice: 300, volumePerUnit: 3, illegal: false, category: 'manufactured' },
   { id: 'electronics', name: 'Electronics', description: 'Consumer electronics', basePrice: 400, volumePerUnit: 1, illegal: false, category: 'manufactured' },
   { id: 'textiles', name: 'Textiles', description: 'Fabrics and clothing', basePrice: 100, volumePerUnit: 1, illegal: false, category: 'manufactured' },
   { id: 'ship_parts', name: 'Ship Parts', description: 'Starship components', basePrice: 600, volumePerUnit: 2, illegal: false, category: 'manufactured' },
+  { id: 'tools', name: 'Tools', description: 'Hand tools and small equipment', basePrice: 120, volumePerUnit: 1, illegal: false, category: 'manufactured' },
+  { id: 'life_support', name: 'Life Support Systems', description: 'Atmospheric processors', basePrice: 450, volumePerUnit: 3, illegal: false, category: 'manufactured' },
+  { id: 'salvage', name: 'Salvage', description: 'Recovered ship components', basePrice: 180, volumePerUnit: 2, illegal: false, category: 'manufactured' },
 
   // Luxury
   { id: 'spices', name: 'Void Botanist Spices', description: 'Exotic spices from Timara', basePrice: 800, volumePerUnit: 0.5, illegal: false, category: 'luxury' },
+  { id: 'art', name: 'Art & Antiquities', description: 'Cultural artifacts and fine art', basePrice: 1000, volumePerUnit: 1, illegal: false, category: 'luxury' },
   { id: 'luxuries', name: 'Luxury Goods', description: 'High-end consumer goods', basePrice: 500, volumePerUnit: 1, illegal: false, category: 'luxury' },
+  { id: 'fine_liquor', name: 'Fine Liquor', description: 'Arcadia premium spirits', basePrice: 350, volumePerUnit: 1, illegal: false, category: 'luxury' },
 
   // Fuel
   { id: 'fuel_cells', name: 'Fuel Cells', description: 'Standard starship fuel', basePrice: 100, volumePerUnit: 1, illegal: false, category: 'fuel' },
@@ -57,42 +67,46 @@ export const DEFAULT_COMMODITIES: Commodity[] = [
   // Tech
   { id: 'pretech', name: 'Pretech Artifacts', description: 'Mandate-era technology', basePrice: 5000, volumePerUnit: 1, illegal: false, category: 'tech' },
   { id: 'medical_supplies', name: 'Medical Supplies', description: 'Pharmaceuticals', basePrice: 350, volumePerUnit: 1, illegal: false, category: 'tech' },
+  { id: 'biosynths', name: 'Biosynths', description: 'Synthetic biological components', basePrice: 550, volumePerUnit: 1, illegal: false, category: 'tech' },
+  { id: 'drone_swarms', name: 'Drone Swarms', description: 'Autonomous robotic systems', basePrice: 750, volumePerUnit: 2, illegal: false, category: 'tech' },
+  { id: 'photonics', name: 'Photonics', description: 'Advanced optical components', basePrice: 480, volumePerUnit: 1, illegal: false, category: 'tech' },
 
   // Contraband
   { id: 'narcotics', name: 'Narcotics', description: 'Controlled substances', basePrice: 1500, volumePerUnit: 0.5, illegal: true, category: 'contraband' },
   { id: 'sipopa', name: 'Sipopa Extract', description: 'Artificial psyker drug', basePrice: 3000, volumePerUnit: 0.25, illegal: true, category: 'contraband' },
   { id: 'weapons', name: 'Weapons', description: 'Military armaments', basePrice: 800, volumePerUnit: 1, illegal: true, category: 'contraband' },
+  { id: 'slaves', name: 'Indentured Contracts', description: 'Human trafficking', basePrice: 2000, volumePerUnit: 4, illegal: true, category: 'contraband' },
 ];
 
 export const DEFAULT_SYSTEMS: StarSystem[] = [
-  { id: 'nusantara', name: 'Nusantara System', description: 'Heart of the Golden Triangle', locations: ['javon', 'lazuna', 'serambi', 'port_nusantara', 'timara', 'celeva', 'tanjung_station'] },
-  { id: 'arcadia', name: 'Arcadia', description: 'Narcos in space', locations: ['haridasva', 'plantagenia', 'fireland'] },
-  { id: 'zhourao', name: 'Zhourao', description: 'Mining world', locations: ['zushan', 'mianjin'] },
-  { id: 'maelstrom', name: 'Maelstrom', description: 'Pirate territory', locations: ['maelstrom_station', 'corsair_haven'] },
+  { id: 'nusantara', name: 'Nusantara System', description: 'Heart of the Golden Triangle. Gas giant Ashtari with populated moons, plus an asteroid belt.', locations: ['javon', 'lazuna', 'serambi', 'port_nusantara', 'timara', 'celeva', 'tanjung_station', 'suluna', 'maelstrom_station', 'corsair_haven'] },
+  { id: 'arcadia', name: 'Arcadia', description: 'Narcos in space. Drug trade, casinos, plantation economy.', locations: ['haridasva', 'plantagenia', 'qingqiu', 'fireland'] },
+  { id: 'zhourao', name: 'Zhourao', description: 'Mining world with competing city-states. Source of sipopa plants.', locations: ['zushan', 'mianjin', 'yaluo'] },
+  { id: 'bharat', name: 'Bharat System', description: 'High population world. Major labor source and manufacturing hub.', locations: ['bharat'] },
 ];
 
 export const DEFAULT_LOCATIONS: Location[] = [
   // Nusantara System
   {
-    id: 'javon', systemId: 'nusantara', name: 'Javon', description: 'Most populous moon, cultural heart',
-    type: 'moon', population: 9, techLevel: 3, lawLevel: 3, dockingFee: 50,
-    fuelAvailable: true, repairAvailable: true, dominantFaction: 'golden_triangle_company',
+    id: 'javon', systemId: 'nusantara', name: 'Javon', description: 'Terraformed ocean moon with cloud spires. Ashen Knives HQ.',
+    type: 'moon', population: 9, techLevel: 4, lawLevel: 3, dockingFee: 50,
+    fuelAvailable: true, repairAvailable: true, dominantFaction: 'ashen_knives',
     coordinates: { x: 100, y: 150 },
-    marketModifiers: { exports: ['aquafarm_products', 'textiles'], imports: ['machinery', 'electronics', 'precious_minerals'], volatility: 0.9 },
+    marketModifiers: { exports: ['aquafarm_products', 'textiles', 'biosynths'], imports: ['machinery', 'electronics', 'precious_minerals'], volatility: 0.9 },
   },
   {
     id: 'lazuna', systemId: 'nusantara', name: 'Lazuna', description: 'Orbital shipyards, industrial hub',
     type: 'moon', population: 6, techLevel: 4, lawLevel: 3, dockingFee: 75,
     fuelAvailable: true, repairAvailable: true, dominantFaction: 'highbeam_multistellar',
     coordinates: { x: 130, y: 180 },
-    marketModifiers: { exports: ['ship_parts', 'machinery'], imports: ['ore', 'precious_minerals', 'fuel_cells'], volatility: 0.85 },
+    marketModifiers: { exports: ['ship_parts', 'machinery', 'life_support', 'drone_swarms'], imports: ['ore', 'precious_minerals', 'fuel_cells', 'photonics'], volatility: 0.85 },
   },
   {
     id: 'serambi', systemId: 'nusantara', name: 'Serambi', description: 'Mining moon, 12 Finger Guilds',
     type: 'moon', population: 5, techLevel: 3, lawLevel: 2, dockingFee: 40,
     fuelAvailable: true, repairAvailable: false, dominantFaction: 'twelve_finger_guilds',
     coordinates: { x: 70, y: 130 },
-    marketModifiers: { exports: ['precious_minerals', 'ore'], imports: ['grain', 'machinery', 'medical_supplies'], volatility: 1.0 },
+    marketModifiers: { exports: ['precious_minerals', 'ore', 'transplutonic_ore'], imports: ['food', 'machinery', 'medical_supplies'], volatility: 1.0 },
   },
   {
     id: 'port_nusantara', systemId: 'nusantara', name: 'Port Nusantara', description: 'GTTC headquarters, major trading hub',
@@ -102,16 +116,16 @@ export const DEFAULT_LOCATIONS: Location[] = [
     marketModifiers: { exports: [], imports: ['luxuries', 'spices', 'precious_minerals'], volatility: 0.8 },
   },
   {
-    id: 'timara', systemId: 'nusantara', name: 'Timara', description: 'Spices, isotopes, void botanists',
-    type: 'asteroid', population: 4, techLevel: 3, lawLevel: 2, dockingFee: 30,
+    id: 'timara', systemId: 'nusantara', name: 'Timara', description: 'Void botanist settlement with Precursor Grail device',
+    type: 'asteroid', population: 4, techLevel: 5, lawLevel: 2, dockingFee: 30,
     fuelAvailable: true, repairAvailable: false, dominantFaction: undefined,
     coordinates: { x: 180, y: 140 },
-    marketModifiers: { exports: ['spices', 'exotic_isotopes', 'hydrocarbons'], imports: ['machinery', 'electronics', 'grain'], volatility: 1.1 },
+    marketModifiers: { exports: ['spices', 'exotic_isotopes', 'hydrocarbons', 'industrial_solvents', 'industrial_gases'], imports: ['machinery', 'electronics', 'food'], volatility: 1.1 },
   },
   {
-    id: 'celeva', systemId: 'nusantara', name: 'Celeva', description: 'Death cult, precursor artifacts',
+    id: 'celeva', systemId: 'nusantara', name: 'Celeva', description: 'Mortuary Cult catacombs, diamond souls',
     type: 'asteroid', population: 2, techLevel: 4, lawLevel: 1, dockingFee: 20,
-    fuelAvailable: false, repairAvailable: false, dominantFaction: 'acolytes_brashkadesh',
+    fuelAvailable: false, repairAvailable: false, dominantFaction: 'mortuary_cult',
     coordinates: { x: 220, y: 160 },
     marketModifiers: { exports: ['pretech'], imports: ['medical_supplies', 'fuel_cells'], volatility: 1.3 },
   },
@@ -129,7 +143,7 @@ export const DEFAULT_LOCATIONS: Location[] = [
     type: 'planet', population: 8, techLevel: 3, lawLevel: 2, dockingFee: 60,
     fuelAvailable: true, repairAvailable: true, dominantFaction: 'haridasva_cartel',
     coordinates: { x: 400, y: 120 },
-    marketModifiers: { exports: ['narcotics', 'luxuries'], imports: ['electronics', 'weapons', 'medical_supplies'], volatility: 1.2 },
+    marketModifiers: { exports: ['narcotics', 'luxuries', 'fine_liquor'], imports: ['electronics', 'weapons', 'medical_supplies', 'water'], volatility: 1.2 },
   },
   {
     id: 'plantagenia', systemId: 'arcadia', name: 'Plantagenia', description: 'Plantations, dark underbelly',
@@ -139,9 +153,9 @@ export const DEFAULT_LOCATIONS: Location[] = [
     marketModifiers: { exports: ['grain', 'livestock'], imports: ['machinery', 'weapons'], volatility: 1.0 },
   },
   {
-    id: 'fireland', systemId: 'arcadia', name: 'Fireland', description: 'Remote depot, corsair presence',
-    type: 'moon', population: 3, techLevel: 2, lawLevel: 1, dockingFee: 15,
-    fuelAvailable: true, repairAvailable: false, dominantFaction: 'maelstrom_corsairs',
+    id: 'fireland', systemId: 'arcadia', name: 'Fireland Supply Depot', description: 'Frontier wilderness with Cobalt Syndicate supply depot',
+    type: 'settlement', population: 3, techLevel: 2, lawLevel: 1, dockingFee: 15,
+    fuelAvailable: true, repairAvailable: false, dominantFaction: 'cobalt_syndicate',
     coordinates: { x: 450, y: 100 },
     marketModifiers: { exports: ['weapons', 'narcotics'], imports: ['fuel_cells', 'grain', 'medical_supplies'], volatility: 1.4 },
   },
@@ -162,25 +176,59 @@ export const DEFAULT_LOCATIONS: Location[] = [
     marketModifiers: { exports: ['ore', 'sipopa'], imports: ['electronics', 'luxuries', 'narcotics'], volatility: 1.0 },
   },
 
-  // Maelstrom
+  // Ashtari Cloud (within Nusantara, the gas giant)
   {
-    id: 'maelstrom_station', systemId: 'maelstrom', name: 'Maelstrom Station', description: 'Highbeam shipyard, contested',
+    id: 'suluna', systemId: 'nusantara', name: 'Suluna', description: 'Pirate haven shipyard. Gray market modifications.',
+    type: 'planetoid', population: 4, techLevel: 3, lawLevel: 1, dockingFee: 25,
+    fuelAvailable: true, repairAvailable: true, dominantFaction: 'cobalt_syndicate',
+    coordinates: { x: 190, y: 90 },
+    marketModifiers: { exports: ['ship_parts', 'weapons', 'salvage'], imports: ['ore', 'fuel_cells', 'food'], volatility: 1.2 },
+  },
+  {
+    id: 'maelstrom_station', systemId: 'nusantara', name: 'Maelstrom Station', description: 'Highbeam Multistellar shipyard in the Ashtari Cloud. Contested space.',
     type: 'station', population: 4, techLevel: 4, lawLevel: 2, dockingFee: 80,
     fuelAvailable: true, repairAvailable: true, dominantFaction: 'highbeam_multistellar',
-    coordinates: { x: 150, y: 350 },
+    coordinates: { x: 50, y: 180 },
     marketModifiers: { exports: ['ship_parts'], imports: ['ore', 'precious_minerals', 'fuel_cells'], volatility: 1.3 },
   },
   {
-    id: 'corsair_haven', systemId: 'maelstrom', name: 'Corsair Haven', description: 'Hidden pirate base, black market',
+    id: 'corsair_haven', systemId: 'nusantara', name: 'Corsair Haven', description: 'Hidden pirate base deep in the Ashtari Cloud storm. Black market hub.',
     type: 'station', population: 3, techLevel: 3, lawLevel: 1, dockingFee: 0,
     fuelAvailable: true, repairAvailable: true, dominantFaction: 'maelstrom_corsairs',
-    coordinates: { x: 120, y: 380 },
-    marketModifiers: { exports: ['weapons', 'pretech'], imports: ['narcotics', 'luxuries'], volatility: 1.5 },
+    coordinates: { x: 30, y: 200 },
+    marketModifiers: { exports: ['weapons', 'pretech', 'salvage'], imports: ['narcotics', 'luxuries', 'medical_supplies'], volatility: 1.5 },
+  },
+
+  // Arcadia - additional location
+  {
+    id: 'qingqiu', systemId: 'arcadia', name: 'Qingqiu', description: 'Mountain region with Ming-dynasty culture. Union Triad presence.',
+    type: 'settlement', population: 5, techLevel: 3, lawLevel: 2, dockingFee: 35,
+    fuelAvailable: true, repairAvailable: false, dominantFaction: 'union_triad',
+    coordinates: { x: 420, y: 180 },
+    marketModifiers: { exports: ['textiles', 'luxuries'], imports: ['electronics', 'weapons', 'machinery'], volatility: 1.0 },
+  },
+
+  // Zhourao - additional location
+  {
+    id: 'yaluo', systemId: 'zhourao', name: 'League of Yaluo', description: 'Mining confederation. Broke from Mianjin oligarchs.',
+    type: 'planet', population: 4, techLevel: 3, lawLevel: 2, dockingFee: 35,
+    fuelAvailable: true, repairAvailable: true, dominantFaction: undefined,
+    coordinates: { x: 360, y: 300 },
+    marketModifiers: { exports: ['ore', 'precious_minerals'], imports: ['machinery', 'grain', 'electronics'], volatility: 1.1 },
+  },
+
+  // Bharat System
+  {
+    id: 'bharat', systemId: 'bharat', name: 'Bharat', description: 'Massive population world. Labor export and manufacturing.',
+    type: 'planet', population: 10, techLevel: 3, lawLevel: 3, dockingFee: 40,
+    fuelAvailable: true, repairAvailable: true, dominantFaction: undefined,
+    coordinates: { x: 500, y: 300 },
+    marketModifiers: { exports: ['textiles', 'tools', 'slaves'], imports: ['food', 'electronics', 'luxuries'], volatility: 0.9 },
   },
 ];
 
 export const DEFAULT_ROUTES: TravelRoute[] = [
-  // Intra-Nusantara
+  // Intra-Nusantara (moons and belt)
   { from: 'javon', to: 'lazuna', baseHours: 24, fuelCost: 2, hazardLevel: 0.05 },
   { from: 'javon', to: 'serambi', baseHours: 36, fuelCost: 3, hazardLevel: 0.05 },
   { from: 'javon', to: 'port_nusantara', baseHours: 72, fuelCost: 5, hazardLevel: 0.1 },
@@ -191,27 +239,76 @@ export const DEFAULT_ROUTES: TravelRoute[] = [
   { from: 'port_nusantara', to: 'tanjung_station', baseHours: 96, fuelCost: 7, hazardLevel: 0.05 },
   { from: 'timara', to: 'celeva', baseHours: 24, fuelCost: 2, hazardLevel: 0.15 },
 
-  // Inter-system
+  // Suluna routes (pirate shipyard near Port Nusantara)
+  { from: 'port_nusantara', to: 'suluna', baseHours: 12, fuelCost: 1, hazardLevel: 0.15 },
+  { from: 'suluna', to: 'timara', baseHours: 24, fuelCost: 2, hazardLevel: 0.2 },
+
+  // Ashtari Cloud / Maelstrom routes (within Nusantara)
+  { from: 'javon', to: 'maelstrom_station', baseHours: 36, fuelCost: 3, hazardLevel: 0.25 },
+  { from: 'maelstrom_station', to: 'corsair_haven', baseHours: 24, fuelCost: 3, hazardLevel: 0.4 },
+
+  // Inter-system routes (spike drill jumps)
   { from: 'port_nusantara', to: 'haridasva', baseHours: 168, fuelCost: 12, hazardLevel: 0.2 },
   { from: 'port_nusantara', to: 'zushan', baseHours: 168, fuelCost: 12, hazardLevel: 0.15 },
-  { from: 'port_nusantara', to: 'maelstrom_station', baseHours: 120, fuelCost: 10, hazardLevel: 0.3 },
+  { from: 'port_nusantara', to: 'bharat', baseHours: 192, fuelCost: 14, hazardLevel: 0.15 },
+
+  // Arcadia intra-system
   { from: 'haridasva', to: 'plantagenia', baseHours: 48, fuelCost: 4, hazardLevel: 0.1 },
+  { from: 'haridasva', to: 'qingqiu', baseHours: 36, fuelCost: 3, hazardLevel: 0.1 },
   { from: 'haridasva', to: 'fireland', baseHours: 72, fuelCost: 6, hazardLevel: 0.25 },
+  { from: 'qingqiu', to: 'fireland', baseHours: 48, fuelCost: 4, hazardLevel: 0.2 },
+
+  // Zhourao intra-system
   { from: 'zushan', to: 'mianjin', baseHours: 36, fuelCost: 3, hazardLevel: 0.1 },
-  { from: 'maelstrom_station', to: 'corsair_haven', baseHours: 24, fuelCost: 3, hazardLevel: 0.4 },
+  { from: 'zushan', to: 'yaluo', baseHours: 48, fuelCost: 4, hazardLevel: 0.1 },
+  { from: 'mianjin', to: 'yaluo', baseHours: 24, fuelCost: 2, hazardLevel: 0.1 },
 ];
 
 export const DEFAULT_FACTIONS: Faction[] = [
+  // Trading Companies
   { id: 'golden_triangle_company', name: 'Golden Triangle Trading Company', description: 'Caliphate-chartered monopoly', type: 'trading_company', headquarters: 'port_nusantara', tradeModifier: 0.95, relationships: {} },
   { id: 'counters_guild', name: 'Counters Guild', description: 'Banking network', type: 'trading_company', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
   { id: 'highbeam_multistellar', name: 'Highbeam Multistellar', description: 'Shipyard operators', type: 'trading_company', headquarters: 'lazuna', tradeModifier: 0.9, relationships: {} },
   { id: 'twelve_finger_guilds', name: '12 Finger Guilds', description: 'Mining cartel', type: 'trading_company', headquarters: 'serambi', tradeModifier: 1.1, relationships: {} },
+  { id: 'house_of_vital_artifice', name: 'House of Vital Artifice', description: 'Biotech corporation creating batchkin clones', type: 'trading_company', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+  { id: 'hylix_ventross', name: 'Hylix-Ventross Systems', description: 'Tech corporation', type: 'trading_company', headquarters: undefined, tradeModifier: 0.95, relationships: {} },
+  { id: 'waterbarons', name: 'Waterbarons', description: 'Resource cartel controlling Arcadia water', type: 'trading_company', headquarters: 'haridasva', tradeModifier: 1.15, relationships: {} },
+
+  // Great Powers
   { id: 'caliphate', name: 'Al-Dahabian Caliphate', description: 'Great power', type: 'great_power', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+  { id: 'dual_monarchy', name: 'Anglois Dual Monarchy', description: 'Naval power', type: 'great_power', headquarters: undefined, tradeModifier: 1.05, relationships: {} },
+  { id: 'cathay', name: 'Cathayan Empire', description: 'Mercenary companies', type: 'great_power', headquarters: undefined, tradeModifier: 0.95, relationships: {} },
+  { id: 'ispanian', name: 'Ispanian Federacion', description: 'Cybernetics emphasis', type: 'great_power', headquarters: undefined, tradeModifier: 1.1, relationships: {} },
+
+  // Criminal Syndicates
   { id: 'haridasva_cartel', name: 'Haridasva Cartel', description: 'Drug cartel', type: 'criminal', headquarters: 'haridasva', tradeModifier: 0.8, relationships: {} },
+  { id: 'ashen_knives', name: 'Ashen Knives', description: 'Vice syndicate', type: 'criminal', headquarters: 'javon', tradeModifier: 0.85, relationships: {} },
+  { id: 'union_triad', name: 'Union Triad', description: 'Triad trafficking', type: 'criminal', headquarters: undefined, tradeModifier: 0.85, relationships: {} },
   { id: 'maelstrom_corsairs', name: 'Maelstrom Corsairs', description: 'Pirate fleet', type: 'criminal', headquarters: 'corsair_haven', tradeModifier: 0.75, relationships: {} },
-  { id: 'fifth_legion', name: '5th Legion', description: 'Law enforcement', type: 'military', headquarters: 'tanjung_station', tradeModifier: 1.15, relationships: {} },
-  { id: 'acolytes_brashkadesh', name: 'Acolytes of Brashkadesh', description: 'Death cult', type: 'religious', headquarters: 'celeva', tradeModifier: 1.0, relationships: {} },
   { id: 'cobalt_syndicate', name: 'Cobalt Syndicate', description: 'Labor union', type: 'criminal', headquarters: 'maelstrom_station', tradeModifier: 0.9, relationships: {} },
+  { id: 'sun_eaters', name: 'Sun Eaters', description: 'Excommunicated space marines', type: 'pirate', headquarters: undefined, tradeModifier: 0.7, relationships: {} },
+  { id: 'beshtala_chanko', name: 'Beshtala Chanko Society', description: 'Satellite pirates and hackers', type: 'criminal', headquarters: undefined, tradeModifier: 0.85, relationships: {} },
+  { id: 'syndicalists', name: 'Syndicalists', description: 'Labor movement on Arcadia', type: 'local', headquarters: undefined, tradeModifier: 0.95, relationships: {} },
+
+  // Military
+  { id: 'fifth_legion', name: '5th Legion', description: 'Law enforcement', type: 'military', headquarters: 'tanjung_station', tradeModifier: 1.15, relationships: {} },
+  { id: 'isotropa_max_secure', name: 'Isotropa Max Secure', description: 'Corrupt private prison', type: 'military', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+
+  // Religious/Mystical
+  { id: 'mortuary_cult', name: 'Mortuary Cult (Thanatists)', description: 'Death cult preserving the dead', type: 'religious', headquarters: 'celeva', tradeModifier: 1.1, relationships: {} },
+  { id: 'acolytes_brashkadesh', name: 'Acolytes of Brashkadesh', description: 'AI worshippers', type: 'religious', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+  { id: 'night_speakers', name: 'Night Speakers', description: 'Psychic cult', type: 'religious', headquarters: 'celeva', tradeModifier: 1.05, relationships: {} },
+  { id: 'ashtari_cult', name: 'Ashtari Cult', description: 'Precursor worshippers', type: 'religious', headquarters: 'corsair_haven', tradeModifier: 1.0, relationships: {} },
+  { id: 'cult_of_emerald_heart', name: 'Cult of the Emerald Heart', description: 'Heretical healers', type: 'religious', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+
+  // Indigenous
+  { id: 'sai_peoples', name: 'Sai Peoples', description: 'Indigenous Arcadia tribes', type: 'local', headquarters: undefined, tradeModifier: 0.9, relationships: {} },
+  { id: 'mindaran_clans', name: 'Mindaran Clans', description: 'Warrior clan network', type: 'local', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+
+  // Secret Societies & Mysterious
+  { id: 'terminus', name: 'Terminus', description: 'Seeks to reactivate Jump Gate', type: 'local', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+  { id: 'circle_of_flame', name: 'Circle of Flame', description: 'Secret society', type: 'local', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
+  { id: 'ghosts', name: 'Ghosts', description: 'Half-phased beings', type: 'local', headquarters: undefined, tradeModifier: 1.0, relationships: {} },
 ];
 
 export const DEFAULT_SHIP_CLASSES: ShipClass[] = [
@@ -223,16 +320,44 @@ export const DEFAULT_SHIP_CLASSES: ShipClass[] = [
 ];
 
 export const DEFAULT_STARTING_REPUTATION: FactionReputation[] = [
+  // Trading Companies
   { factionId: 'golden_triangle_company', reputation: 0, lastInteraction: 0 },
   { factionId: 'counters_guild', reputation: 0, lastInteraction: 0 },
   { factionId: 'highbeam_multistellar', reputation: 0, lastInteraction: 0 },
   { factionId: 'twelve_finger_guilds', reputation: 0, lastInteraction: 0 },
+  { factionId: 'house_of_vital_artifice', reputation: 0, lastInteraction: 0 },
+  { factionId: 'hylix_ventross', reputation: 0, lastInteraction: 0 },
+  { factionId: 'waterbarons', reputation: 0, lastInteraction: 0 },
+  // Great Powers
   { factionId: 'caliphate', reputation: 0, lastInteraction: 0 },
+  { factionId: 'dual_monarchy', reputation: 0, lastInteraction: 0 },
+  { factionId: 'cathay', reputation: 0, lastInteraction: 0 },
+  { factionId: 'ispanian', reputation: 0, lastInteraction: 0 },
+  // Criminal Syndicates
   { factionId: 'haridasva_cartel', reputation: 0, lastInteraction: 0 },
+  { factionId: 'ashen_knives', reputation: 0, lastInteraction: 0 },
+  { factionId: 'union_triad', reputation: 0, lastInteraction: 0 },
   { factionId: 'maelstrom_corsairs', reputation: -20, lastInteraction: 0 },
-  { factionId: 'fifth_legion', reputation: 10, lastInteraction: 0 },
-  { factionId: 'acolytes_brashkadesh', reputation: 0, lastInteraction: 0 },
   { factionId: 'cobalt_syndicate', reputation: 0, lastInteraction: 0 },
+  { factionId: 'sun_eaters', reputation: -30, lastInteraction: 0 },
+  { factionId: 'beshtala_chanko', reputation: -10, lastInteraction: 0 },
+  { factionId: 'syndicalists', reputation: 0, lastInteraction: 0 },
+  // Military
+  { factionId: 'fifth_legion', reputation: 10, lastInteraction: 0 },
+  { factionId: 'isotropa_max_secure', reputation: 0, lastInteraction: 0 },
+  // Religious/Mystical
+  { factionId: 'mortuary_cult', reputation: 0, lastInteraction: 0 },
+  { factionId: 'acolytes_brashkadesh', reputation: 0, lastInteraction: 0 },
+  { factionId: 'night_speakers', reputation: -10, lastInteraction: 0 },
+  { factionId: 'ashtari_cult', reputation: 0, lastInteraction: 0 },
+  { factionId: 'cult_of_emerald_heart', reputation: 0, lastInteraction: 0 },
+  // Indigenous
+  { factionId: 'sai_peoples', reputation: 0, lastInteraction: 0 },
+  { factionId: 'mindaran_clans', reputation: 0, lastInteraction: 0 },
+  // Secret Societies & Mysterious
+  { factionId: 'terminus', reputation: -20, lastInteraction: 0 },
+  { factionId: 'circle_of_flame', reputation: 0, lastInteraction: 0 },
+  { factionId: 'ghosts', reputation: -30, lastInteraction: 0 },
 ];
 
 /** Starting credits for new game */

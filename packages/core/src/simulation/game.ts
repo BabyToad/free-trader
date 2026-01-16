@@ -21,6 +21,7 @@ import type {
   MarketState,
   LogEntry,
   PlayerCompany,
+  GameEvent,
 } from '../types.js';
 
 import { SeededRandom } from '../utils/random.js';
@@ -38,6 +39,22 @@ import {
   REPAIR_COST_PER_HP,
   CREW_WAGES,
 } from '../data/loader.js';
+import { checkTriggers, processActiveEvents } from '../events/index.js';
+import { tickNPCShips } from './npc.js';
+import {
+  generateAllMissions,
+  acceptMission,
+  abandonMission,
+  completeMission,
+  tickMissions,
+  checkAutoComplete,
+} from '../missions/index.js';
+import {
+  generateWeeklyNews,
+  applyNewsEffects,
+  tickNewsEffects,
+  formatRecentNews,
+} from '../news/index.js';
 
 const GAME_VERSION = '0.1.0';
 
@@ -102,6 +119,16 @@ export class Game {
       playerShip: null, // Player needs to buy a ship
       activeEvents: [],
       eventHistory: [],
+      missions: {
+        available: {},
+        active: [],
+        completed: [],
+      },
+      news: {
+        headlines: [],
+        activeEffects: [],
+        lastGenerated: 0,
+      },
       log: [
         {
           time: 0,
@@ -118,7 +145,7 @@ export class Game {
       credits: STARTING_CREDITS,
       ships: [],
       crew: [],
-      reputation: [...DEFAULT_STARTING_REPUTATION],
+      reputation: DEFAULT_STARTING_REPUTATION.map(r => ({ ...r })),
       employedAs: undefined,
       stats: {
         totalProfits: 0,
@@ -199,6 +226,8 @@ export class Game {
         return this.cmdBuy(command.commodity, command.quantity);
       case 'sell':
         return this.cmdSell(command.commodity, command.quantity);
+      case 'jettison':
+        return this.cmdJettison(command.commodity, command.quantity);
       case 'travel':
         return this.cmdTravel(command.destination);
       case 'dock':
@@ -225,6 +254,20 @@ export class Game {
         return this.cmdPause();
       case 'resume':
         return this.cmdResume();
+      case 'respond_event':
+        return this.cmdRespondEvent(command.eventId, command.choiceId);
+      case 'list_missions':
+        return this.cmdListMissions();
+      case 'accept_mission':
+        return this.cmdAcceptMission(command.missionId);
+      case 'abandon_mission':
+        return this.cmdAbandonMission(command.missionId);
+      case 'complete_mission':
+        return this.cmdCompleteMission(command.missionId);
+      case 'mission_status':
+        return this.cmdMissionStatus();
+      case 'news':
+        return this.cmdNews(command.count);
       default:
         return { success: false, message: 'Unknown command', error: 'UNKNOWN_COMMAND' };
     }
@@ -248,7 +291,10 @@ export class Game {
       return { success: false, message: `Unknown commodity: ${commodityId}`, error: 'UNKNOWN_COMMODITY' };
     }
 
-    const price = this.state.markets.prices[locationId][commodityId];
+    // Apply reputation modifier to price
+    const basePrice = this.state.markets.prices[locationId][commodityId];
+    const reputationModifier = this.getTradePriceModifier(locationId, false);
+    const price = Math.round(basePrice * reputationModifier);
     const totalCost = price * quantity;
     const volumeNeeded = commodity.volumePerUnit * quantity;
 
@@ -293,6 +339,15 @@ export class Game {
     };
     this.state.log.push(log);
 
+    // Gain reputation with the dominant faction (+0.5 rep per 1000 CGC spent)
+    const location = this.state.locations[locationId];
+    if (location.dominantFaction) {
+      const repGain = Math.floor(totalCost / 2000); // +0.5 per 1000 = +1 per 2000
+      if (repGain > 0) {
+        this.adjustReputation(location.dominantFaction, repGain, true);
+      }
+    }
+
     return {
       success: true,
       message: `Bought ${quantity} ${commodity.name} for ${totalCost} CGC.`,
@@ -321,7 +376,10 @@ export class Game {
       return { success: false, message: `Insufficient cargo. Have ${have}, want to sell ${quantity}.`, error: 'INSUFFICIENT_CARGO' };
     }
 
-    const price = this.state.markets.prices[locationId][commodityId];
+    // Apply reputation modifier to price (for selling, high rep = better prices)
+    const basePrice = this.state.markets.prices[locationId][commodityId];
+    const reputationModifier = this.getTradePriceModifier(locationId, true);
+    const price = Math.round(basePrice * reputationModifier);
     const totalRevenue = price * quantity;
     const volumeReleased = commodity.volumePerUnit * quantity;
 
@@ -354,9 +412,62 @@ export class Game {
     };
     this.state.log.push(log);
 
+    // Gain reputation with the dominant faction (+0.5 rep per 1000 CGC earned)
+    const location = this.state.locations[locationId];
+    if (location.dominantFaction) {
+      const repGain = Math.floor(totalRevenue / 2000); // +0.5 per 1000 = +1 per 2000
+      if (repGain > 0) {
+        this.adjustReputation(location.dominantFaction, repGain, true);
+      }
+    }
+
     return {
       success: true,
       message: `Sold ${quantity} ${commodity.name} for ${totalRevenue} CGC. Profit: ${profit >= 0 ? '+' : ''}${profit} CGC.`,
+      logs: [log],
+    };
+  }
+
+  private cmdJettison(commodityId: CommodityId, quantity: number): CommandResult {
+    if (!this.state.playerShip) {
+      return { success: false, message: 'You need a ship to jettison cargo.', error: 'NO_SHIP' };
+    }
+    if (!this.state.playerShip.travelRoute) {
+      return { success: false, message: 'You can only jettison cargo during travel.', error: 'NOT_IN_TRANSIT' };
+    }
+
+    const commodity = this.state.commodities[commodityId];
+    if (!commodity) {
+      return { success: false, message: `Unknown commodity: ${commodityId}`, error: 'UNKNOWN_COMMODITY' };
+    }
+
+    const cargo = this.state.playerShip.cargo;
+    const cargoItem = cargo.items.find((i) => i.commodityId === commodityId);
+    if (!cargoItem || cargoItem.quantity < quantity) {
+      const have = cargoItem?.quantity ?? 0;
+      return { success: false, message: `Insufficient cargo. Have ${have}, want to jettison ${quantity}.`, error: 'INSUFFICIENT_CARGO' };
+    }
+
+    // Jettison the cargo
+    const volumeReleased = commodity.volumePerUnit * quantity;
+    cargo.used -= volumeReleased;
+    cargoItem.quantity -= quantity;
+
+    if (cargoItem.quantity === 0) {
+      cargo.items = cargo.items.filter((i) => i.commodityId !== commodityId);
+    }
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'trade',
+      message: `Jettisoned ${quantity} ${commodity.name} into space`,
+      details: { commodityId, quantity, volumeReleased },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Jettisoned ${quantity} ${commodity.name}. ${volumeReleased} cargo space freed.`,
       logs: [log],
     };
   }
@@ -451,6 +562,12 @@ export class Game {
       return { success: false, message: 'No location to dock at.', error: 'NO_LOCATION' };
     }
 
+    // Check faction access restrictions
+    const accessCheck = this.canAccessLocation(this.state.playerShip.locationId);
+    if (!accessCheck.allowed) {
+      return { success: false, message: accessCheck.reason ?? 'Access denied due to hostile reputation.', error: 'ACCESS_DENIED' };
+    }
+
     const location = this.state.locations[this.state.playerShip.locationId];
     this.state.playerShip.docked = true;
 
@@ -461,7 +578,28 @@ export class Game {
     };
     this.state.log.push(log);
 
-    return { success: true, message: `Docked at ${location.name}.`, logs: [log] };
+    // Check for dock events (inspections, etc.)
+    const dockEvents = checkTriggers('dock', this.state, this.rng);
+    const eventLogs: LogEntry[] = [log];
+    for (const event of dockEvents) {
+      this.state.activeEvents.push(event);
+      const eventLog: LogEntry = {
+        time: this.state.time,
+        type: 'event',
+        message: `Event: ${event.title}`,
+      };
+      this.state.log.push(eventLog);
+      eventLogs.push(eventLog);
+    }
+
+    // Check for mission auto-completion
+    const missionLogs = checkAutoComplete(this.state);
+    for (const mlog of missionLogs) {
+      this.state.log.push(mlog);
+      eventLogs.push(mlog);
+    }
+
+    return { success: true, message: `Docked at ${location.name}.`, logs: eventLogs };
   }
 
   private cmdUndock(): CommandResult {
@@ -775,6 +913,294 @@ export class Game {
   }
 
   // --------------------------------------------------------------------------
+  // EVENT COMMANDS
+  // --------------------------------------------------------------------------
+
+  private cmdRespondEvent(eventId: string, choiceId: string): CommandResult {
+    // Find the active event
+    const eventIndex = this.state.activeEvents.findIndex(e => e.id === eventId);
+    if (eventIndex === -1) {
+      return { success: false, message: `No active event found with id: ${eventId}`, error: 'EVENT_NOT_FOUND' };
+    }
+
+    const event = this.state.activeEvents[eventIndex];
+    if (!event.choices || event.choices.length === 0) {
+      return { success: false, message: 'This event has no choices.', error: 'NO_CHOICES' };
+    }
+
+    // Find the choice
+    const choice = event.choices.find(c => c.id === choiceId);
+    if (!choice) {
+      return { success: false, message: `Invalid choice for this event: ${choiceId}`, error: 'INVALID_CHOICE' };
+    }
+
+    // Check requirements for choice
+    if (choice.requirements) {
+      for (const req of choice.requirements) {
+        if (req.type === 'credits' && this.state.player.credits < req.minimum) {
+          return { success: false, message: `Insufficient credits. Need ${req.minimum} CGC.`, error: 'INSUFFICIENT_CREDITS' };
+        }
+        // Add more requirement checks as needed
+      }
+    }
+
+    const logs: LogEntry[] = [];
+
+    // Apply effects from choice
+    for (const effect of choice.effects) {
+      if (effect.type === 'credits_change') {
+        const amount = typeof effect.value === 'number' ? effect.value : Number(effect.value);
+        this.state.player.credits += amount;
+        if (this.state.player.credits < 0) this.state.player.credits = 0;
+        logs.push({
+          time: this.state.time,
+          type: 'finance',
+          message: amount >= 0 ? `Gained ${amount} CGC` : `Lost ${Math.abs(amount)} CGC`,
+        });
+      }
+      // Handle other effect types as needed
+    }
+
+    // Special handling for inspection events
+    if (event.id.startsWith('inspection_') && choiceId === 'comply') {
+      const inspectionResult = this.handleInspectionComply(event);
+      logs.push(...inspectionResult.logs);
+    }
+
+    // Remove from active events and add to history
+    this.state.activeEvents.splice(eventIndex, 1);
+    this.state.eventHistory.push({
+      ...event,
+      resolvedAt: this.state.time,
+      chosenOptionId: choiceId,
+    });
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'event',
+      message: `Responded to "${event.title}" with: ${choice.text}`,
+    };
+    this.state.log.push(log);
+    logs.unshift(log);
+
+    return { success: true, message: `Chose: ${choice.text}`, logs };
+  }
+
+  /**
+   * Handle the outcome of complying with a cargo inspection
+   */
+  private handleInspectionComply(event: GameEvent): { logs: LogEntry[] } {
+    const logs: LogEntry[] = [];
+
+    // Get inspection metadata from event effects
+    const metaEffect = event.effects.find(e => e.target === 'inspection');
+    if (!metaEffect) {
+      // No metadata, just a clean inspection pass
+      logs.push({
+        time: this.state.time,
+        type: 'event',
+        message: 'Inspection passed. No contraband found.',
+      });
+      this.state.log.push(logs[logs.length - 1]);
+      return { logs };
+    }
+
+    let meta: {
+      hasContraband: boolean;
+      contrabandItems: string[];
+      fineAmount: number;
+      lawLevel: number;
+      dominantFaction?: string;
+    };
+
+    try {
+      meta = JSON.parse(String(metaEffect.value));
+    } catch {
+      // Invalid metadata, assume clean
+      logs.push({
+        time: this.state.time,
+        type: 'event',
+        message: 'Inspection passed. No contraband found.',
+      });
+      this.state.log.push(logs[logs.length - 1]);
+      return { logs };
+    }
+
+    if (!meta.hasContraband) {
+      // No contraband, pass inspection
+      logs.push({
+        time: this.state.time,
+        type: 'event',
+        message: 'Inspection passed. No contraband found.',
+      });
+      this.state.log.push(logs[logs.length - 1]);
+      return { logs };
+    }
+
+    // Player has contraband! Confiscate it and apply penalties
+    const confiscatedItems: string[] = [];
+
+    if (this.state.playerShip) {
+      // Remove all contraband from cargo
+      for (const itemId of meta.contrabandItems) {
+        const cargoIndex = this.state.playerShip.cargo.items.findIndex(
+          i => i.commodityId === itemId
+        );
+        if (cargoIndex !== -1) {
+          const item = this.state.playerShip.cargo.items[cargoIndex];
+          const commodity = this.state.commodities[itemId];
+          const volumeReleased = commodity.volumePerUnit * item.quantity;
+
+          confiscatedItems.push(`${item.quantity} ${commodity.name}`);
+          this.state.playerShip.cargo.used -= volumeReleased;
+          this.state.playerShip.cargo.items.splice(cargoIndex, 1);
+        }
+      }
+    }
+
+    // Apply fine
+    if (meta.fineAmount > 0) {
+      this.state.player.credits -= meta.fineAmount;
+      if (this.state.player.credits < 0) this.state.player.credits = 0;
+
+      logs.push({
+        time: this.state.time,
+        type: 'finance',
+        message: `Fined ${meta.fineAmount} CGC for smuggling`,
+      });
+      this.state.log.push(logs[logs.length - 1]);
+    }
+
+    // Reduce reputation with dominant faction
+    if (meta.dominantFaction) {
+      const repLoss = 5 + meta.lawLevel * 2; // 7-15 rep loss based on law level
+      this.adjustReputation(meta.dominantFaction, -repLoss, true);
+
+      logs.push({
+        time: this.state.time,
+        type: 'event',
+        message: `Reputation with ${this.state.factions[meta.dominantFaction]?.name ?? meta.dominantFaction} decreased`,
+      });
+      this.state.log.push(logs[logs.length - 1]);
+    }
+
+    // Log confiscation
+    logs.push({
+      time: this.state.time,
+      type: 'event',
+      message: `Contraband confiscated: ${confiscatedItems.join(', ')}`,
+    });
+    this.state.log.push(logs[logs.length - 1]);
+
+    return { logs };
+  }
+
+  // --------------------------------------------------------------------------
+  // MISSION COMMANDS
+  // --------------------------------------------------------------------------
+
+  private cmdListMissions(): CommandResult {
+    const locationId = this.state.playerShip?.locationId;
+    if (!locationId) {
+      return { success: false, message: 'You need a ship to view missions.', error: 'NO_SHIP' };
+    }
+    if (!this.state.playerShip?.docked) {
+      return { success: false, message: 'You must be docked to view the mission board.', error: 'NOT_DOCKED' };
+    }
+
+    // Handle missing missions state (old sessions)
+    if (!this.state.missions || !this.state.missions.available) {
+      return { success: true, message: 'No missions available at this location.' };
+    }
+
+    const available = this.state.missions.available[locationId] ?? [];
+    if (available.length === 0) {
+      return { success: true, message: 'No missions available at this location.' };
+    }
+
+    const missionList = available.map(m =>
+      `- ${m.title} (${m.type}) - ${m.reward.credits} CGC, deadline: ${m.deadline - this.state.time}h`
+    ).join('\n');
+
+    return {
+      success: true,
+      message: `Available missions at ${this.state.locations[locationId].name}:\n${missionList}`,
+    };
+  }
+
+  private cmdAcceptMission(missionId: string): CommandResult {
+    const result = acceptMission(this.state, missionId);
+    if (result.logs.length > 0) {
+      this.state.log.push(...result.logs);
+    }
+    return {
+      success: result.success,
+      message: result.message,
+      logs: result.logs,
+    };
+  }
+
+  private cmdAbandonMission(missionId: string): CommandResult {
+    const result = abandonMission(this.state, missionId);
+    if (result.logs.length > 0) {
+      this.state.log.push(...result.logs);
+    }
+    return {
+      success: result.success,
+      message: result.message,
+      logs: result.logs,
+    };
+  }
+
+  private cmdCompleteMission(missionId: string): CommandResult {
+    const result = completeMission(this.state, missionId);
+    if (result.logs.length > 0) {
+      this.state.log.push(...result.logs);
+    }
+    return {
+      success: result.success,
+      message: result.message,
+      logs: result.logs,
+    };
+  }
+
+  private cmdMissionStatus(): CommandResult {
+    // Handle missing missions state (old sessions)
+    if (!this.state.missions || !this.state.missions.active) {
+      return { success: true, message: 'No active missions.' };
+    }
+
+    const active = this.state.missions.active;
+    if (active.length === 0) {
+      return { success: true, message: 'No active missions.' };
+    }
+
+    const missionList = active.map(m => {
+      const timeLeft = m.deadline - this.state.time;
+      return `- ${m.title} (${m.type}) - Deadline: ${timeLeft}h, Reward: ${m.reward.credits} CGC`;
+    }).join('\n');
+
+    return {
+      success: true,
+      message: `Active missions:\n${missionList}`,
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // NEWS COMMANDS
+  // --------------------------------------------------------------------------
+
+  private cmdNews(count?: number): CommandResult {
+    const newsCount = count ?? 10;
+    const formatted = formatRecentNews(this.state, newsCount);
+
+    return {
+      success: true,
+      message: formatted,
+    };
+  }
+
+  // --------------------------------------------------------------------------
   // TIME ADVANCEMENT (SIMULATION)
   // --------------------------------------------------------------------------
 
@@ -793,6 +1219,42 @@ export class Game {
       }
     }
 
+    // Check travel event triggers (encounters during travel)
+    if (this.state.playerShip?.travelRoute) {
+      const travelEvents = checkTriggers('travel', this.state, this.rng);
+      for (const event of travelEvents) {
+        this.state.activeEvents.push(event);
+        this.state.log.push({
+          time: this.state.time,
+          type: 'event',
+          message: `Event: ${event.title}`,
+        });
+      }
+    }
+
+    // Check time-based triggers
+    const timeEvents = checkTriggers('time', this.state, this.rng);
+    for (const event of timeEvents) {
+      this.state.activeEvents.push(event);
+      this.state.log.push({
+        time: this.state.time,
+        type: 'event',
+        message: `${event.type === 'news' ? 'News' : 'Event'}: ${event.title}`,
+      });
+    }
+
+    // Process active events (check expiration)
+    processActiveEvents(this.state);
+
+    // NPC simulation (spawning, travel, trading)
+    tickNPCShips(this.state, this.rng);
+
+    // Mission processing (check deadlines)
+    tickMissions(this.state);
+
+    // News effects processing
+    tickNewsEffects(this.state);
+
     // Daily expenses (every 24 hours)
     if (this.state.time % 24 === 0) {
       this.processDaily();
@@ -801,6 +1263,16 @@ export class Game {
     // Market fluctuations (every 168 hours = 1 week)
     if (this.state.time % 168 === 0) {
       this.updateMarkets();
+    }
+
+    // Mission board refresh (every 168 hours = 1 week)
+    if (this.state.time % 168 === 0) {
+      this.refreshMissionBoards();
+    }
+
+    // News generation (every 168 hours = 1 week)
+    if (this.state.time % 168 === 0) {
+      this.generateNews();
     }
   }
 
@@ -910,6 +1382,19 @@ export class Game {
     this.state.markets.lastUpdate = this.state.time;
   }
 
+  private refreshMissionBoards(): void {
+    this.state.missions.available = generateAllMissions(this.state, this.rng);
+  }
+
+  private generateNews(): void {
+    const headlines = generateWeeklyNews(this.state, this.rng);
+    const logs = applyNewsEffects(this.state, headlines);
+    for (const log of logs) {
+      this.state.log.push(log);
+    }
+    this.state.news.lastGenerated = this.state.time;
+  }
+
   // --------------------------------------------------------------------------
   // UTILITIES
   // --------------------------------------------------------------------------
@@ -965,6 +1450,132 @@ export class Game {
     return this.state.routes.filter(
       (r) => r.from === currentLoc || r.to === currentLoc
     );
+  }
+
+  // --------------------------------------------------------------------------
+  // REPUTATION SYSTEM
+  // --------------------------------------------------------------------------
+
+  /**
+   * Get player's reputation with a faction
+   */
+  private getPlayerReputation(factionId: string): number {
+    const rep = this.state.player.reputation.find(r => r.factionId === factionId);
+    return rep?.reputation ?? 0;
+  }
+
+  /**
+   * Calculate price modifier based on reputation
+   * For buying: discounts for high rep, markups for low rep
+   * For selling: bonuses for high rep, penalties for low rep
+   */
+  private calculateReputationModifier(reputation: number, isSelling: boolean): number {
+    let modifier: number;
+
+    if (reputation >= 75) {
+      // Allied: 25% better prices
+      modifier = 0.75;
+    } else if (reputation >= 25) {
+      // Friendly: 10% better prices
+      modifier = 0.90;
+    } else if (reputation >= -24) {
+      // Neutral: no modifier
+      modifier = 1.0;
+    } else if (reputation >= -74) {
+      // Unfriendly: 25% worse prices
+      modifier = 1.25;
+    } else {
+      // Hostile: 50% worse prices (though they shouldn't be trading)
+      modifier = 1.50;
+    }
+
+    // For selling, invert the modifier (high rep = higher sell price)
+    if (isSelling) {
+      modifier = 2.0 - modifier; // 0.75 becomes 1.25, 1.25 becomes 0.75
+    }
+
+    return modifier;
+  }
+
+  /**
+   * Get price modifier for trading at a location, considering faction reputation
+   */
+  private getTradePriceModifier(locationId: LocationId, isSelling: boolean): number {
+    const location = this.state.locations[locationId];
+    if (!location.dominantFaction) {
+      return 1.0; // No faction control = no reputation modifier
+    }
+
+    const reputation = this.getPlayerReputation(location.dominantFaction);
+    return this.calculateReputationModifier(reputation, isSelling);
+  }
+
+  /**
+   * Check if player can access a faction-controlled location
+   */
+  private canAccessLocation(locationId: LocationId): { allowed: boolean; reason?: string } {
+    const location = this.state.locations[locationId];
+    if (!location.dominantFaction) {
+      return { allowed: true };
+    }
+
+    const reputation = this.getPlayerReputation(location.dominantFaction);
+    const faction = this.state.factions[location.dominantFaction];
+
+    // Hostile reputation (-75 or below) denies access
+    if (reputation <= -75) {
+      return {
+        allowed: false,
+        reason: `Your hostile reputation with ${faction?.name ?? location.dominantFaction} (-75 or below) denies you access.`,
+      };
+    }
+
+    return { allowed: true };
+  }
+
+  /**
+   * Apply reputation change to a faction, with optional spillover to allies/enemies
+   */
+  adjustReputation(factionId: string, change: number, applySpillover: boolean = true): void {
+    // Find or create reputation entry
+    let rep = this.state.player.reputation.find(r => r.factionId === factionId);
+    if (!rep) {
+      rep = { factionId, reputation: 0, lastInteraction: this.state.time };
+      this.state.player.reputation.push(rep);
+    }
+
+    rep.reputation = Math.max(-100, Math.min(100, rep.reputation + change));
+    rep.lastInteraction = this.state.time;
+
+    if (applySpillover && change !== 0) {
+      this.applyReputationSpillover(factionId, change);
+    }
+  }
+
+  /**
+   * Apply reputation spillover to allied and enemy factions
+   * Public for testing purposes
+   */
+  applyReputationSpillover(factionId: string, change: number): void {
+    const faction = this.state.factions[factionId];
+    if (!faction) return;
+
+    for (const [otherId, relationship] of Object.entries(faction.relationships)) {
+      // Spillover factor: 25% of change, scaled by relationship (-100 to 100)
+      const spilloverFactor = relationship / 100;
+      const spilloverAmount = Math.round(change * spilloverFactor * 0.25);
+
+      if (spilloverAmount !== 0) {
+        // Find or create reputation entry for the related faction
+        let otherRep = this.state.player.reputation.find(r => r.factionId === otherId);
+        if (!otherRep) {
+          otherRep = { factionId: otherId, reputation: 0, lastInteraction: this.state.time };
+          this.state.player.reputation.push(otherRep);
+        }
+
+        otherRep.reputation = Math.max(-100, Math.min(100, otherRep.reputation + spilloverAmount));
+      }
+    }
   }
 
   // --------------------------------------------------------------------------

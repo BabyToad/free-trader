@@ -104,6 +104,8 @@ export type LocationType =
   | 'moon'
   | 'station'
   | 'asteroid'
+  | 'planetoid'
+  | 'settlement'
   | 'gas_giant';
 
 /** Price modifiers for this location */
@@ -229,6 +231,7 @@ export type FactionType =
   | 'great_power'
   | 'trading_company'
   | 'criminal'
+  | 'pirate'
   | 'military'
   | 'religious'
   | 'mercenary'
@@ -313,6 +316,10 @@ export interface GameEvent {
 
   /** Choices player can make (if interactive) */
   choices?: EventChoice[];
+
+  /** Set when event is resolved and moved to history */
+  resolvedAt?: GameTime;
+  chosenOptionId?: string;
 }
 
 export type EventType =
@@ -348,6 +355,132 @@ export interface ChoiceRequirement {
   type: 'credits' | 'reputation' | 'cargo' | 'crew_skill';
   target: string;
   minimum: number;
+}
+
+// ============================================================================
+// MISSIONS
+// ============================================================================
+
+export type MissionId = string;
+
+export type MissionType =
+  | 'cargo_delivery'      // Transport goods A→B
+  | 'smuggling_run'       // Illegal goods, avoid detection
+  | 'passenger_transport' // VIP to destination
+  | 'courier'             // Data chip delivery
+  | 'salvage';            // Retrieve cargo from location
+
+export type MissionStatus =
+  | 'available'
+  | 'active'
+  | 'completed'
+  | 'failed'
+  | 'abandoned';
+
+export interface Mission {
+  id: MissionId;
+  type: MissionType;
+  factionId: FactionId;
+  title: string;
+  description: string;
+
+  /** Requirements */
+  origin: LocationId;
+  destination?: LocationId;
+  cargo?: { commodityId: CommodityId; quantity: number };
+
+  /** Time constraints */
+  offeredAt: GameTime;
+  deadline: GameTime;
+  expiresFromBoardAt: GameTime;
+
+  /** Rewards */
+  reward: {
+    credits: number;
+    reputation: number;
+    items?: CargoItem[];
+  };
+
+  /** State */
+  status: MissionStatus;
+  acceptedAt?: GameTime;
+  completedAt?: GameTime;
+}
+
+export interface MissionState {
+  /** Available missions by location */
+  available: Record<LocationId, Mission[]>;
+  /** Player's accepted missions */
+  active: Mission[];
+  /** Completed/failed mission history */
+  completed: Mission[];
+}
+
+// ============================================================================
+// NEWS SYSTEM
+// ============================================================================
+
+export type NewsId = string;
+
+export type NewsType =
+  | 'market'      // Price changes - shortages, surpluses
+  | 'faction'     // Faction relationship shifts
+  | 'discovery'   // New opportunities
+  | 'conflict'    // Route hazards, blockades
+  | 'political';  // Access changes, bans
+
+export interface NewsHeadline {
+  id: NewsId;
+  type: NewsType;
+  title: string;
+  description: string;
+
+  /** When the news was published */
+  publishedAt: GameTime;
+
+  /** When the news is no longer relevant */
+  expiresAt: GameTime;
+
+  /** Optional references to game entities */
+  locationId?: LocationId;
+  factionId?: FactionId;
+  commodityId?: CommodityId;
+
+  /** Effects this news has on the game */
+  effects: NewsEffect[];
+}
+
+export interface NewsEffect {
+  type: NewsEffectType;
+
+  /** What entity is affected */
+  target: string;
+
+  /** Modifier value (e.g., price multiplier, hazard increase) */
+  value: number;
+
+  /** When this effect expires */
+  expiresAt: GameTime;
+
+  /** Optional: which route is affected (for route_hazard) */
+  routeId?: string;
+}
+
+export type NewsEffectType =
+  | 'price_modifier'    // Commodity price multiplier
+  | 'route_hazard'      // Route hazard level change
+  | 'faction_access'    // Access restrictions
+  | 'demand_change';    // Demand level modifier
+
+export interface NewsState {
+  /** Recent headlines */
+  headlines: NewsHeadline[];
+
+  /** Currently active effects from news */
+  activeEffects: NewsEffect[];
+
+  /** Last time news was generated */
+  lastGenerated: GameTime;
 }
 
 // ============================================================================
@@ -407,6 +540,12 @@ export interface GameState {
   activeEvents: GameEvent[];
   eventHistory: GameEvent[];
 
+  /** Missions */
+  missions: MissionState;
+
+  /** News */
+  news: NewsState;
+
   /** Log */
   log: LogEntry[];
 }
@@ -419,6 +558,7 @@ export interface GameState {
 export type Command =
   | { type: 'buy'; commodity: CommodityId; quantity: number }
   | { type: 'sell'; commodity: CommodityId; quantity: number }
+  | { type: 'jettison'; commodity: CommodityId; quantity: number }
   | { type: 'travel'; destination: LocationId }
   | { type: 'dock' }
   | { type: 'undock' }
@@ -434,6 +574,12 @@ export type Command =
   | { type: 'pause' }
   | { type: 'resume' }
   | { type: 'respond_event'; eventId: EventId; choiceId: string }
+  | { type: 'list_missions' }
+  | { type: 'accept_mission'; missionId: MissionId }
+  | { type: 'abandon_mission'; missionId: MissionId }
+  | { type: 'complete_mission'; missionId: MissionId }
+  | { type: 'mission_status' }
+  | { type: 'news'; count?: number }
   | { type: 'save'; slot: string }
   | { type: 'load'; slot: string }
   | { type: 'new_game'; seed?: RandomSeed };
