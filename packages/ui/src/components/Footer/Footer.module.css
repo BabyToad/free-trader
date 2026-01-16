@@ -1,0 +1,112 @@
+/**
+ * Footer Component Styles
+ * Command input and keyboard shortcuts
+ */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--bg-panel);
+  border-top: var(--border-major);
+  min-height: 44px;
+}
+
+/* ========================================
+   COMMAND INPUT
+   ======================================== */
+
+.commandSection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  max-width: 500px;
+}
+
+.prompt {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  color: var(--amber);
+  font-weight: var(--font-bold);
+}
+
+.input {
+  flex: 1;
+  background: var(--bg-deepest);
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  border-radius: 4px;
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--amber);
+  outline: none;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.input::placeholder {
+  color: var(--amber-dim);
+}
+
+.input:focus {
+  border-color: var(--brass);
+  box-shadow: var(--glow-amber);
+}
+
+.input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.spinner {
+  color: var(--amber);
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ========================================
+   KEYBOARD SHORTCUTS
+   ======================================== */
+
+.shortcuts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  background-color: var(--bg-elevated);
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--amber-dim);
+}
+
+.plus {
+  color: var(--amber-dim);
+  font-size: var(--text-xs);
+  margin: 0 2px;
+}
+
+.shortcutLabel {
+  font-size: var(--text-xs);
+  color: var(--amber-dim);
+  margin-left: var(--space-1);
+}

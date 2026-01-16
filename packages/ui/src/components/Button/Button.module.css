@@ -1,0 +1,171 @@
+/**
+ * Button Component Styles
+ * Industrial switch aesthetic with tactile feedback
+ */
+
+.button {
+  /* Reset */
+  appearance: none;
+  border: none;
+  cursor: pointer;
+
+  /* Layout */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+
+  /* Typography */
+  font-family: var(--font-mono);
+  font-weight: var(--font-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+
+  /* Default: Recessed appearance */
+  background-color: var(--bg-panel);
+  color: var(--amber);
+  border: 1px solid var(--brass);
+  box-shadow: var(--shadow-recessed);
+
+  /* Smooth transitions */
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-instant) var(--ease-out);
+}
+
+/* ========================================
+   SIZE VARIANTS
+   ======================================== */
+
+.sm {
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-3);
+  min-height: 28px;
+}
+
+.md {
+  font-size: var(--text-sm);
+  padding: var(--space-2) var(--space-4);
+  min-height: 36px;
+}
+
+.lg {
+  font-size: var(--text-base);
+  padding: var(--space-3) var(--space-6);
+  min-height: 44px;
+}
+
+/* ========================================
+   HOVER STATE
+   Slightly raised, amber glow appears
+   ======================================== */
+
+.button:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+  box-shadow: var(--glow-amber), var(--shadow-raised);
+}
+
+/* ========================================
+   ACTIVE STATE
+   Depressed, inverted colors
+   ======================================== */
+
+.button:active:not(:disabled) {
+  background-color: var(--amber);
+  color: var(--bg-deepest);
+  box-shadow: var(--shadow-recessed);
+  transform: translateY(1px);
+}
+
+/* ========================================
+   FOCUS STATE
+   ======================================== */
+
+.button:focus-visible {
+  outline: 2px solid var(--amber-bright);
+  outline-offset: 2px;
+}
+
+/* ========================================
+   DISABLED STATE
+   Dimmed, no interaction feedback
+   ======================================== */
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  color: var(--amber-dim);
+  box-shadow: none;
+}
+
+/* ========================================
+   VARIANT: PRIMARY (default)
+   ======================================== */
+
+.primary {
+  /* Default styles above */
+}
+
+/* ========================================
+   VARIANT: SECONDARY
+   Less prominent, for secondary actions
+   ======================================== */
+
+.secondary {
+  background-color: transparent;
+  border-color: rgba(201, 162, 39, 0.5);
+  color: var(--amber-dim);
+  box-shadow: none;
+}
+
+.secondary:hover:not(:disabled) {
+  background-color: var(--bg-panel);
+  border-color: var(--brass);
+  color: var(--amber);
+  box-shadow: var(--glow-amber);
+}
+
+.secondary:active:not(:disabled) {
+  background-color: var(--amber-dim);
+  color: var(--bg-deepest);
+}
+
+/* ========================================
+   VARIANT: DESTRUCTIVE
+   Red tint for dangerous actions
+   ======================================== */
+
+.destructive {
+  border-color: var(--loss);
+  color: var(--loss);
+}
+
+.destructive:hover:not(:disabled) {
+  background-color: rgba(248, 113, 113, 0.1);
+  box-shadow: 0 0 20px rgba(248, 113, 113, 0.3), var(--shadow-raised);
+}
+
+.destructive:active:not(:disabled) {
+  background-color: var(--loss);
+  color: var(--bg-deepest);
+}
+
+/* ========================================
+   FULL WIDTH
+   ======================================== */
+
+.fullWidth {
+  width: 100%;
+}
+
+/* ========================================
+   LABEL
+   ======================================== */
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

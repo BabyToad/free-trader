@@ -1,0 +1,135 @@
+/**
+ * ReputationBar Styles
+ */
+
+.container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.container.compact {
+  gap: var(--space-1);
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  background: var(--bg-deepest);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.compact .track {
+  height: 6px;
+}
+
+.negativeZone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    to right,
+    rgba(248, 113, 113, 0.3),
+    rgba(248, 113, 113, 0.1)
+  );
+}
+
+.positiveZone {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    to right,
+    rgba(74, 222, 128, 0.1),
+    rgba(74, 222, 128, 0.3)
+  );
+}
+
+.centerMark {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--brass);
+  transform: translateX(-50%);
+  opacity: 0.5;
+}
+
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--bg-panel);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+  transition: left var(--duration-normal) var(--ease-out);
+}
+
+.compact .marker {
+  width: 10px;
+  height: 10px;
+}
+
+/* Tier colors */
+.marker.hostile {
+  background: var(--loss);
+}
+
+.marker.unfriendly {
+  background: #ef4444;
+}
+
+.marker.neutral {
+  background: var(--brass);
+}
+
+.marker.friendly {
+  background: #22c55e;
+}
+
+.marker.allied {
+  background: var(--profit);
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  min-width: 3.5em;
+  text-align: right;
+}
+
+.compact .value {
+  font-size: var(--text-xs);
+  min-width: 3em;
+}
+
+.value.hostile {
+  color: var(--loss);
+}
+
+.value.unfriendly {
+  color: #ef4444;
+}
+
+.value.neutral {
+  color: var(--text-secondary);
+}
+
+.value.friendly {
+  color: #22c55e;
+}
+
+.value.allied {
+  color: var(--profit);
+}

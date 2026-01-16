@@ -1,0 +1,140 @@
+/**
+ * ShipPurchase Styles
+ */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.intro {
+  margin-bottom: var(--space-4);
+  text-align: center;
+}
+
+.intro p {
+  color: var(--amber-dim);
+  margin: 0;
+}
+
+.intro strong {
+  color: var(--amber-bright);
+}
+
+/* Ship info cell */
+.shipInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.shipName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-bold);
+  color: var(--amber);
+}
+
+.shipDesc {
+  font-size: var(--text-xs);
+  color: var(--amber-dim);
+  padding-left: calc(20px + var(--space-2)); /* Align with name after icon */
+}
+
+/* Selected row */
+.selected {
+  background: rgba(255, 106, 0, 0.1) !important;
+  border-color: var(--amber) !important;
+}
+
+/* Purchase form */
+.purchaseForm {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nameInput {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.nameInput label {
+  font-size: var(--text-sm);
+  color: var(--amber-dim);
+}
+
+.input {
+  background: var(--bg-deepest);
+  border: 1px solid var(--border-default);
+  border-radius: 2px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--amber);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+}
+
+.input::placeholder {
+  color: var(--amber-dim);
+  opacity: 0.6;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber-dim);
+}
+
+/* Summary */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--bg-deepest);
+  border-radius: 4px;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.summaryRow span:first-child {
+  color: var(--amber-dim);
+}
+
+.summaryRow span:last-child {
+  color: var(--amber);
+}
+
+.remaining {
+  color: var(--profit) !important;
+}
+
+/* Error */
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid var(--loss);
+  border-radius: 4px;
+  color: var(--loss);
+  font-size: var(--text-sm);
+  margin-top: var(--space-4);
+}

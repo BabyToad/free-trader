@@ -1,0 +1,122 @@
+/**
+ * ContextPanel Component Styles
+ * Right side panel for details and actions
+ */
+
+.contextPanel {
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  background-color: var(--bg-panel);
+  border-left: var(--border-panel);
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+
+.header {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-group);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  color: var(--amber-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+/* ========================================
+   CONTENT
+   ======================================== */
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+/* ========================================
+   GAME LOG
+   ======================================== */
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.logEntry {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 1px dotted rgba(201, 162, 39, 0.1);
+  color: var(--amber);
+}
+
+.logEntry:last-child {
+  border-bottom: none;
+}
+
+.logEntry.success {
+  color: var(--profit);
+}
+
+.logEntry.warning {
+  color: var(--warning);
+}
+
+.logEntry.error {
+  color: var(--loss);
+}
+
+.logTime {
+  color: var(--amber-dim);
+  flex-shrink: 0;
+  width: 48px;
+}
+
+.logMessage {
+  flex: 1;
+  word-break: break-word;
+}
+
+.emptyLog {
+  color: var(--amber-dim);
+  font-style: italic;
+  text-align: center;
+  padding: var(--space-4);
+}
+
+/* ========================================
+   ACTION GROUPS
+   ======================================== */
+
+.actionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.actionGroupTitle {
+  font-size: var(--text-xs);
+  color: var(--amber-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.actionGroupButtons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

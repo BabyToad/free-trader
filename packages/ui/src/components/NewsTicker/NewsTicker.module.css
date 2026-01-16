@@ -1,0 +1,118 @@
+/**
+ * NewsTicker Styles
+ */
+
+.ticker {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deepest);
+  border: var(--border-item);
+  border-radius: 2px;
+  padding: 0 var(--space-2);
+}
+
+.placeholder {
+  color: var(--text-dim);
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+}
+
+.scrollContainer {
+  overflow: hidden;
+  flex: 1;
+}
+
+.headlines {
+  display: flex;
+  gap: var(--space-4);
+  animation: scroll 30s linear infinite;
+}
+
+.headlines:hover {
+  animation-play-state: paused;
+}
+
+@keyframes scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: none;
+  border: none;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.headline:hover {
+  color: var(--amber-bright);
+}
+
+.headline.expired {
+  opacity: 0.5;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.title {
+  font-weight: 500;
+}
+
+.age {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+}
+
+.activeIndicator {
+  color: var(--amber);
+  font-size: var(--text-xs);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Type-specific colors */
+.headline.market .icon {
+  color: var(--profit);
+}
+
+.headline.conflict .icon {
+  color: var(--loss);
+}
+
+.headline.faction .icon {
+  color: var(--amber);
+}
+
+.headline.political .icon {
+  color: var(--info);
+}
+
+.headline.discovery .icon {
+  color: var(--warning);
+}

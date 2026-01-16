@@ -1,0 +1,129 @@
+/**
+ * Panel Component Styles
+ * Apothecary cabinet aesthetic with 4-level border hierarchy
+ */
+
+.panel {
+  position: relative;
+  background-color: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ========================================
+   BORDER HIERARCHY
+   ======================================== */
+
+/* Level 1: Major sections - ornate brass with corner accents */
+.major {
+  border: 2px solid var(--brass);
+}
+
+/* Level 2: Sub-panels - simple brass line */
+.panel {
+  border: 1px solid var(--brass);
+}
+
+/* Level 3: Data groups - subtle separator */
+.group {
+  border: 1px solid rgba(201, 162, 39, 0.3);
+}
+
+/* Level 4: Individual items - implied by spacing */
+.item {
+  border-bottom: 1px dotted rgba(201, 162, 39, 0.2);
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+/* ========================================
+   HEADER BAR
+   ======================================== */
+
+.header {
+  background-color: var(--bg-elevated);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--brass);
+  flex-shrink: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--amber-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+/* ========================================
+   CONTENT AREA
+   ======================================== */
+
+.content {
+  padding: var(--space-3);
+  flex: 1;
+  min-height: 0;
+}
+
+.scrollable .content {
+  overflow-y: auto;
+}
+
+/* ========================================
+   CORNER ORNAMENTS
+   Geometric accents for major panels
+   ======================================== */
+
+.ornate {
+  /* Extra padding for ornament space */
+}
+
+.corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--gold);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.cornerTL {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.cornerTR {
+  top: -1px;
+  right: -1px;
+  border-width: 2px 2px 0 0;
+}
+
+.cornerBL {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 2px 2px;
+}
+
+.cornerBR {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+/* ========================================
+   NESTING STYLES
+   Adjust padding for nested panels
+   ======================================== */
+
+.panel .panel {
+  margin: var(--space-2);
+}
+
+.panel .group {
+  margin: var(--space-2) 0;
+}

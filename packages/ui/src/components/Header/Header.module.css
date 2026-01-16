@@ -1,0 +1,183 @@
+/**
+ * Header Component Styles
+ * Top status bar - always visible, key information at a glance
+ */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--bg-panel);
+  border-bottom: var(--border-major);
+  min-height: 48px;
+}
+
+/* ========================================
+   SECTIONS
+   ======================================== */
+
+.section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ========================================
+   TITLE
+   ======================================== */
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--amber-bright);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ========================================
+   STATS
+   ======================================== */
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--amber);
+}
+
+.label {
+  color: var(--amber-dim);
+  text-transform: uppercase;
+  font-size: var(--text-xs);
+  letter-spacing: 0.05em;
+}
+
+.value {
+  color: var(--amber-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   SHIP STATUS
+   ======================================== */
+
+.shipName {
+  color: var(--amber-bright);
+  font-weight: var(--font-medium);
+}
+
+.noShip {
+  color: var(--amber-dim);
+  font-style: italic;
+}
+
+.inTransit {
+  color: var(--info);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* ========================================
+   CREDITS
+   ======================================== */
+
+.credits {
+  color: var(--profit);
+  font-weight: var(--font-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   NEWS TICKER
+   ======================================== */
+
+.tickerSection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  max-width: 500px;
+  margin: 0 var(--space-4);
+  height: 32px;
+}
+
+.newsButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: var(--bg-deepest);
+  border: var(--border-item);
+  border-radius: 2px;
+  color: var(--amber-dim);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out);
+}
+
+.newsButton:hover {
+  color: var(--amber-bright);
+  border-color: var(--amber);
+}
+
+/* ========================================
+   ALERTS & EVENTS
+   ======================================== */
+
+.alertBadge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background-color: rgba(248, 113, 113, 0.15);
+  border: 1px solid var(--loss);
+  border-radius: 4px;
+  color: var(--loss);
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  font-family: var(--font-mono);
+}
+
+.eventBadge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background-color: rgba(251, 191, 36, 0.2);
+  border: 1px solid var(--warning);
+  border-radius: 4px;
+  color: var(--warning);
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  font-family: var(--font-mono);
+  animation: eventPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes eventPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 8px 2px rgba(251, 191, 36, 0.3);
+  }
+}
+
+/* ========================================
+   DIVIDER
+   ======================================== */
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background-color: rgba(201, 162, 39, 0.3);
+}

@@ -1,0 +1,116 @@
+/**
+ * Free Trader Design Tokens
+ * Based on AESTHETIC_VISION.md - Cassette Futurism + Golden Triangle cultures
+ */
+
+:root {
+  /* ========================================
+     BACKGROUND LAYERS
+     ======================================== */
+  --bg-deepest: #0a0806;
+  --bg-panel: #151210;
+  --bg-elevated: #1f1a16;
+  --bg-highlight: #2a2320;
+
+  /* ========================================
+     AMBER FAMILY (Primary)
+     ======================================== */
+  --amber-dim: #994400;
+  --amber: #ff6a00;
+  --amber-bright: #ffaa44;
+  --amber-glow: rgba(255, 106, 0, 0.3);
+
+  /* ========================================
+     METALLIC ACCENTS
+     ======================================== */
+  --brass: #c9a227;
+  --copper: #b87333;
+  --silver: #a8a8a8;
+  --gold: #d4af37;
+
+  /* ========================================
+     SEMANTIC COLORS
+     ======================================== */
+  --profit: #4ade80;
+  --loss: #f87171;
+  --warning: #fbbf24;
+  --info: #60a5fa;
+  --illegal: #a855f7;
+
+  /* ========================================
+     FACTION COLORS
+     ======================================== */
+  --faction-5th-legion: #1e3a5f;
+  --faction-counters: #c9a227;
+  --faction-cartel: #7f1d1d;
+  --faction-void-botanist: #166534;
+
+  /* ========================================
+     PATINA & WEAR
+     ======================================== */
+  --rust: #8b4513;
+  --verdigris: #4a7c59;
+  --oil-stain: #1a1a1a;
+  --dust: rgba(139, 119, 101, 0.1);
+
+  /* ========================================
+     TYPOGRAPHY
+     ======================================== */
+  --font-mono: 'IBM Plex Mono', 'Fira Code', 'Consolas', monospace;
+  --font-display: 'Orbitron', 'Rajdhani', 'Share Tech', sans-serif;
+  --font-body: 'Inter', 'Noto Sans', system-ui, sans-serif;
+
+  /* Size scale (based on 16px root) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+
+  /* Weight */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-bold: 700;
+
+  /* ========================================
+     SPACING
+     ======================================== */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* ========================================
+     BORDERS
+     ======================================== */
+  --border-major: 2px solid var(--brass);
+  --border-panel: 1px solid var(--brass);
+  --border-group: 1px solid rgba(201, 162, 39, 0.3);
+  --border-item: 1px dotted rgba(201, 162, 39, 0.2);
+
+  /* ========================================
+     ANIMATION
+     ======================================== */
+  --duration-instant: 50ms;
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 500ms;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ========================================
+     SHADOWS & EFFECTS
+     ======================================== */
+  --glow-amber: 0 0 20px var(--amber-glow);
+  --shadow-recessed: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.3);
+}

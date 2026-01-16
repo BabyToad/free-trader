@@ -1,0 +1,147 @@
+/**
+ * Table Component Styles
+ * Ledger book aesthetic with strong grid lines
+ */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/* ========================================
+   TABLE HEAD
+   ======================================== */
+
+.thead {
+  background-color: var(--bg-elevated);
+}
+
+.th {
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--font-bold);
+  color: var(--amber-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: var(--text-xs);
+  border-bottom: 2px solid var(--brass);
+  text-align: left;
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ========================================
+   TABLE BODY
+   ======================================== */
+
+.tbody .tr {
+  border-bottom: 1px solid rgba(201, 162, 39, 0.2);
+}
+
+.tbody .tr:last-child {
+  border-bottom: none;
+}
+
+/* ========================================
+   TABLE CELLS
+   ======================================== */
+
+.td {
+  padding: var(--space-2) var(--space-3);
+  color: var(--amber);
+  vertical-align: middle;
+}
+
+/* ========================================
+   ALIGNMENT
+   ======================================== */
+
+.align-left {
+  text-align: left;
+}
+
+.align-center {
+  text-align: center;
+}
+
+.align-right {
+  text-align: right;
+}
+
+/* ========================================
+   NUMERIC DATA
+   Tabular figures for proper alignment
+   ======================================== */
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ========================================
+   SEMANTIC COLORS
+   ======================================== */
+
+.profit {
+  color: var(--profit);
+}
+
+.loss {
+  color: var(--loss);
+}
+
+.warning {
+  color: var(--warning);
+}
+
+.illegal {
+  color: var(--illegal);
+}
+
+/* ========================================
+   ROW STATES
+   ======================================== */
+
+.hoverable:hover {
+  background-color: var(--bg-highlight);
+}
+
+.selected {
+  background-color: rgba(255, 106, 0, 0.1);
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:active {
+  background-color: rgba(255, 106, 0, 0.2);
+}
+
+/* ========================================
+   SORTABLE HEADERS
+   ======================================== */
+
+.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable:hover {
+  background-color: var(--bg-highlight);
+}
+
+.sortIndicator {
+  font-size: var(--text-xs);
+  color: var(--amber-dim);
+}
+
+.sort-asc .sortIndicator,
+.sort-desc .sortIndicator {
+  color: var(--amber-bright);
+}

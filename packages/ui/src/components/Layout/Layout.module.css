@@ -1,0 +1,56 @@
+/**
+ * Layout Component Styles
+ * Main application grid layout
+ */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: var(--bg-deepest);
+  overflow: hidden;
+}
+
+/* ========================================
+   MAIN CONTENT AREA
+   Three-column layout: sidebar | content | context
+   ======================================== */
+
+.main {
+  display: flex;
+  flex: 1;
+  min-height: 0; /* Allow flex children to shrink */
+  overflow: hidden;
+}
+
+/* ========================================
+   PRIMARY VIEWPORT
+   ======================================== */
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0; /* Allow content to shrink */
+  overflow: auto;
+  padding: var(--space-4);
+  background-color: var(--bg-deepest);
+}
+
+/* ========================================
+   RESPONSIVE ADJUSTMENTS
+   Desktop-first, minimum 1024px
+   ======================================== */
+
+@media (max-width: 1280px) {
+  .main {
+    /* Context panel becomes narrower */
+  }
+}
+
+@media (max-width: 1024px) {
+  /* Hide context panel, make sidebar collapsible */
+  .layout {
+    /* Would need JS to handle responsive sidebar */
+  }
+}

@@ -1,0 +1,127 @@
+/**
+ * TimeControls Styles
+ *
+ * Industrial switch aesthetic with amber glow indicators.
+ */
+
+.container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Play/Pause Button */
+.playPause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+  background: var(--bg-panel);
+  color: var(--amber-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.playPause:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 0 0 4px var(--amber-glow);
+}
+
+.playPause:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.playPause.playing {
+  border-color: var(--profit);
+  color: var(--profit);
+}
+
+.playPause.paused {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.playIcon,
+.pauseIcon {
+  display: block;
+  line-height: 1;
+}
+
+/* Speed Buttons */
+.speedButtons {
+  display: flex;
+  gap: 1px;
+  background: var(--brass);
+  border-radius: 2px;
+  padding: 1px;
+}
+
+.speedButton {
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  background: var(--bg-panel);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.speedButton:first-child {
+  border-radius: 1px 0 0 1px;
+}
+
+.speedButton:last-child {
+  border-radius: 0 1px 1px 0;
+}
+
+.speedButton:hover:not(:disabled) {
+  background: var(--bg-highlight);
+  color: var(--amber);
+}
+
+.speedButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.speedButton.active {
+  background: var(--amber-dim);
+  color: var(--bg-deepest);
+}
+
+.speedButton.active:hover:not(:disabled) {
+  background: var(--amber);
+}
+
+/* Status Indicator */
+.status {
+  margin-left: var(--space-xs);
+  padding: 2px var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--profit);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.statusPaused {
+  color: var(--warning);
+  animation: blink 1.5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
