@@ -279,6 +279,17 @@ for (let day = 0; day < 1000; day++) {
 
 ---
 
+## Documentation
+
+| Document | Purpose |
+|----------|---------|
+| [`PLAYTEST_NOTES.md`](../PLAYTEST_NOTES.md) | Session logs, bugs found, UX issues, game design ideas |
+| [`docs/ENGINEERING_LESSONS.md`](../docs/ENGINEERING_LESSONS.md) | Technical patterns from playtesting (state machines, error handling, validation) |
+| [`docs/AESTHETIC_VISION.md`](../docs/AESTHETIC_VISION.md) | UI design system (amber-on-dark, brass borders, typography) |
+| [`docs/adr/`](../docs/adr/) | Architecture Decision Records |
+
+---
+
 ## Common Tasks
 
 ### Add a new commodity
@@ -307,10 +318,12 @@ for (let day = 0; day < 1000; day++) {
 ## Phase Status
 
 - [x] Phase 1: Core + CLI (playable game)
-- [ ] Phase 2: API + MCP (Claude can play)
-- [ ] Phase 3: Web UI
-- [ ] Phase 4: Content expansion
+- [x] Phase 2: API + MCP (Claude can play via MCP tools)
+- [x] Phase 3: Web UI (amber-on-dark aesthetic, PixiJS star map)
+- [ ] Phase 4: Content expansion (11 stages planned - see plan file)
 - [ ] Phase 5: Polish
+
+**Phase 4 Plan:** See `C:\Users\heink\.claude\plans\virtual-forging-piglet.md` for detailed stages, TDD workflows, and ADR requirements.
 
 ---
 
