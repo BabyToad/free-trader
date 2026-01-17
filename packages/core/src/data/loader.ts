@@ -15,6 +15,7 @@ import type {
   ShipUpgrade,
   ExchangeRates,
   FactionReputation,
+  HQLevel,
 } from '../types.js';
 
 // ============================================================================
@@ -525,3 +526,61 @@ export const CREW_WAGES: Record<string, number> = {
   cargo_master: 35,
   general: 20,
 };
+
+// ============================================================================
+// HEADQUARTERS COSTS
+// ============================================================================
+
+/** Cost to establish/upgrade HQ at each level */
+export const HQ_COSTS: Record<HQLevel, number> = {
+  office: 5000,
+  warehouse: 15000,
+  trade_hub: 40000,
+  regional_hq: 100000,
+};
+
+/** HQ level upgrade progression */
+export const HQ_UPGRADE_PATH: HQLevel[] = ['office', 'warehouse', 'trade_hub', 'regional_hq'];
+
+/** Benefits per HQ level */
+export const HQ_BENEFITS: Record<HQLevel, {
+  dockingDiscount: number;     // Percentage discount at HQ location
+  cargoStorage: number;        // Cargo storage capacity
+  sellPriceBonus: number;      // Percentage bonus on sell prices at HQ
+  passiveIncomePerDay: number; // Daily passive income
+}> = {
+  office: {
+    dockingDiscount: 0.10,    // 10% docking fee discount
+    cargoStorage: 0,
+    sellPriceBonus: 0,
+    passiveIncomePerDay: 0,
+  },
+  warehouse: {
+    dockingDiscount: 0.15,    // 15% docking fee discount
+    cargoStorage: 100,
+    sellPriceBonus: 0,
+    passiveIncomePerDay: 0,
+  },
+  trade_hub: {
+    dockingDiscount: 0.20,    // 20% docking fee discount
+    cargoStorage: 200,
+    sellPriceBonus: 0.05,     // +5% sell prices at HQ
+    passiveIncomePerDay: 0,
+  },
+  regional_hq: {
+    dockingDiscount: 0.25,    // 25% docking fee discount
+    cargoStorage: 500,
+    sellPriceBonus: 0.10,     // +10% sell prices at HQ
+    passiveIncomePerDay: 100, // 100 CGC/day passive income
+  },
+};
+
+// ============================================================================
+// FLEET ECONOMICS
+// ============================================================================
+
+/** Captain takes this percentage of route profits */
+export const CAPTAIN_PROFIT_CUT = 0.20;  // 20%
+
+/** Ship resale value as percentage of purchase price */
+export const SHIP_RESALE_PERCENTAGE = 0.50;  // 50%

@@ -32,4 +32,12 @@ export {
   FUEL_PRICE,
   REPAIR_COST_PER_HP,
   CREW_WAGES,
+  HQ_COSTS,
+  HQ_UPGRADE_PATH,
+  HQ_BENEFITS,
+  CAPTAIN_PROFIT_CUT,
+  SHIP_RESALE_PERCENTAGE,
 } from './data/loader.js';
+
+// Fleet simulation
+export { tickFleetShips, FLEET_EVENTS } from './simulation/fleet.js';

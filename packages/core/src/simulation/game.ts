@@ -24,6 +24,8 @@ import type {
   LogEntry,
   PlayerCompany,
   GameEvent,
+  TradeRouteId,
+  FleetShip,
 } from '../types.js';
 
 import { SeededRandom } from '../utils/random.js';
@@ -41,9 +43,13 @@ import {
   FUEL_PRICE,
   REPAIR_COST_PER_HP,
   CREW_WAGES,
+  HQ_COSTS,
+  HQ_UPGRADE_PATH,
+  HQ_BENEFITS,
 } from '../data/loader.js';
 import { checkTriggers, processActiveEvents } from '../events/index.js';
 import { tickNPCShips } from './npc.js';
+import { tickFleetShips } from './fleet.js';
 import {
   generateAllMissions,
   acceptMission,
@@ -124,6 +130,8 @@ export class Game {
       npcShips: {},
       player,
       playerShip: null, // Player needs to buy a ship
+      fleetShips: {},
+      tradeRoutes: {},
       activeEvents: [],
       eventHistory: [],
       missions: {
@@ -284,6 +292,39 @@ export class Game {
         return this.cmdRemoveUpgrade(command.upgradeId);
       case 'ship_upgrades':
         return this.cmdShipUpgrades();
+      // Headquarters commands (Phase 1)
+      case 'establish_hq':
+        return this.cmdEstablishHQ();
+      case 'upgrade_hq':
+        return this.cmdUpgradeHQ();
+      case 'switch_ship':
+        return this.cmdSwitchShip(command.shipId);
+      case 'fleet_status':
+        return this.cmdFleetStatus();
+      case 'collect_deposits':
+        return this.cmdCollectDeposits();
+      // Fleet ship commands (Phase 2)
+      case 'buy_fleet_ship':
+        return this.cmdBuyFleetShip(command.classId, command.name);
+      case 'sell_fleet_ship':
+        return this.cmdSellFleetShip(command.shipId);
+      case 'assign_captain':
+        return this.cmdAssignCaptain(command.crewId, command.shipId);
+      case 'unassign_captain':
+        return this.cmdUnassignCaptain(command.shipId);
+      // Trade route commands (Phase 3)
+      case 'create_route':
+        return this.cmdCreateRoute(command.name);
+      case 'add_stop':
+        return this.cmdAddStop(command.routeId, command.locationId, command.action, command.commodities);
+      case 'assign_route':
+        return this.cmdAssignRoute(command.routeId, command.shipId);
+      case 'clear_route':
+        return this.cmdClearRoute(command.shipId);
+      case 'list_routes':
+        return this.cmdListRoutes();
+      case 'route_status':
+        return this.cmdRouteStatus(command.routeId);
       default:
         return { success: false, message: 'Unknown command', error: 'UNKNOWN_COMMAND' };
     }
@@ -1450,6 +1491,653 @@ export class Game {
   }
 
   // --------------------------------------------------------------------------
+  // HEADQUARTERS COMMANDS (Phase 1)
+  // --------------------------------------------------------------------------
+
+  private cmdEstablishHQ(): CommandResult {
+    if (!this.state.playerShip) {
+      return { success: false, message: 'You need a ship to establish HQ.', error: 'NO_SHIP' };
+    }
+    if (!this.state.playerShip.docked) {
+      return { success: false, message: 'You must be docked to establish HQ.', error: 'NOT_DOCKED' };
+    }
+    if (this.state.player.headquarters) {
+      return { success: false, message: 'You already have a headquarters.', error: 'HQ_EXISTS' };
+    }
+
+    const cost = HQ_COSTS.office;
+    if (this.state.player.credits < cost) {
+      return { success: false, message: `Insufficient funds. Need ${cost} CGC.`, error: 'INSUFFICIENT_FUNDS' };
+    }
+
+    const locationId = this.state.playerShip.locationId!;
+    const location = this.state.locations[locationId];
+
+    this.state.player.credits -= cost;
+    this.state.player.headquarters = {
+      locationId,
+      level: 'office',
+      establishedAt: this.state.time,
+      storedCargo: [],
+      pendingDeposits: 0,
+    };
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Established headquarters at ${location.name} for ${cost} CGC.`,
+      details: { locationId, level: 'office', cost },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Headquarters established at ${location.name}! You now have a base for fleet operations.`,
+      logs: [log],
+    };
+  }
+
+  private cmdUpgradeHQ(): CommandResult {
+    if (!this.state.player.headquarters) {
+      return { success: false, message: 'You need to establish a headquarters first.', error: 'NO_HQ' };
+    }
+    if (!this.state.playerShip) {
+      return { success: false, message: 'You need a ship.', error: 'NO_SHIP' };
+    }
+    if (!this.state.playerShip.docked) {
+      return { success: false, message: 'You must be docked.', error: 'NOT_DOCKED' };
+    }
+    if (this.state.playerShip.locationId !== this.state.player.headquarters.locationId) {
+      return { success: false, message: 'You must be at your headquarters to upgrade it.', error: 'NOT_AT_HQ' };
+    }
+
+    const currentLevel = this.state.player.headquarters.level;
+    const currentIndex = HQ_UPGRADE_PATH.indexOf(currentLevel);
+    if (currentIndex >= HQ_UPGRADE_PATH.length - 1) {
+      return { success: false, message: 'Headquarters is already at maximum level.', error: 'MAX_LEVEL' };
+    }
+
+    const nextLevel = HQ_UPGRADE_PATH[currentIndex + 1];
+    const cost = HQ_COSTS[nextLevel];
+
+    if (this.state.player.credits < cost) {
+      return { success: false, message: `Insufficient funds. Need ${cost} CGC for ${nextLevel}.`, error: 'INSUFFICIENT_FUNDS' };
+    }
+
+    this.state.player.credits -= cost;
+    this.state.player.headquarters.level = nextLevel;
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Upgraded headquarters to ${nextLevel} for ${cost} CGC.`,
+      details: { level: nextLevel, cost },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Headquarters upgraded to ${nextLevel}!`,
+      logs: [log],
+    };
+  }
+
+  private cmdFleetStatus(): CommandResult {
+    const lines: string[] = [];
+
+    // HQ status
+    if (this.state.player.headquarters) {
+      const hq = this.state.player.headquarters;
+      const location = this.state.locations[hq.locationId];
+      const benefits = HQ_BENEFITS[hq.level];
+      lines.push(`=== HEADQUARTERS ===`);
+      lines.push(`Location: ${location.name}`);
+      lines.push(`Level: ${hq.level}`);
+      lines.push(`Docking discount: ${Math.round(benefits.dockingDiscount * 100)}%`);
+      if (benefits.cargoStorage > 0) {
+        lines.push(`Cargo storage: ${hq.storedCargo.length}/${benefits.cargoStorage}`);
+      }
+      if (hq.pendingDeposits > 0) {
+        lines.push(`Pending deposits: ${hq.pendingDeposits} CGC`);
+      }
+      lines.push('');
+    } else {
+      lines.push('No headquarters established.');
+      lines.push('');
+    }
+
+    // Active ship
+    if (this.state.playerShip) {
+      const shipClass = this.state.shipClasses[this.state.playerShip.classId];
+      lines.push(`=== ACTIVE SHIP ===`);
+      lines.push(`${this.state.playerShip.name} (${shipClass.name})`);
+      const loc = this.state.playerShip.locationId
+        ? this.state.locations[this.state.playerShip.locationId].name
+        : 'In transit';
+      lines.push(`Location: ${loc}`);
+      lines.push('');
+    }
+
+    // Fleet ships
+    const fleetShipIds = Object.keys(this.state.fleetShips);
+    if (fleetShipIds.length > 0) {
+      lines.push(`=== FLEET SHIPS (${fleetShipIds.length}) ===`);
+      for (const shipId of fleetShipIds) {
+        const ship = this.state.fleetShips[shipId];
+        const shipClass = this.state.shipClasses[ship.classId];
+        const captain = ship.captainId
+          ? this.state.player.crew.find(c => c.id === ship.captainId)
+          : null;
+        const loc = ship.locationId
+          ? this.state.locations[ship.locationId].name
+          : 'In transit';
+        lines.push(`- ${ship.name} (${shipClass.name})`);
+        lines.push(`  Status: ${ship.fleetStatus}, Location: ${loc}`);
+        lines.push(`  Captain: ${captain?.name ?? 'None'}`);
+        lines.push(`  Profit: ${ship.profitToDate} CGC total`);
+      }
+    } else {
+      lines.push('No fleet ships. Buy a fleet ship to expand your operations.');
+    }
+
+    return {
+      success: true,
+      message: lines.join('\n'),
+    };
+  }
+
+  private cmdCollectDeposits(): CommandResult {
+    if (!this.state.player.headquarters) {
+      return { success: false, message: 'You need a headquarters to collect deposits.', error: 'NO_HQ' };
+    }
+    if (!this.state.playerShip?.docked) {
+      return { success: false, message: 'You must be docked.', error: 'NOT_DOCKED' };
+    }
+    if (this.state.playerShip.locationId !== this.state.player.headquarters.locationId) {
+      return { success: false, message: 'You must be at your headquarters to collect deposits.', error: 'NOT_AT_HQ' };
+    }
+
+    const amount = this.state.player.headquarters.pendingDeposits;
+    this.state.player.credits += amount;
+    this.state.player.headquarters.pendingDeposits = 0;
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Collected ${amount} CGC from fleet deposits.`,
+      details: { amount },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Collected ${amount} CGC from fleet deposits.`,
+      logs: [log],
+    };
+  }
+
+  private cmdSwitchShip(shipId: ShipId): CommandResult {
+    // Check if it's the current active ship
+    if (this.state.playerShip?.id === shipId) {
+      return { success: false, message: 'You are already controlling this ship.', error: 'ALREADY_ACTIVE' };
+    }
+
+    // Check if the ship is in the fleet
+    const fleetShip = this.state.fleetShips[shipId];
+    if (!fleetShip) {
+      return { success: false, message: 'Ship not found in your fleet.', error: 'SHIP_NOT_FOUND' };
+    }
+
+    // Must be docked
+    if (!this.state.playerShip?.docked) {
+      return { success: false, message: 'You must be docked to switch ships.', error: 'NOT_DOCKED' };
+    }
+
+    // Must be at the same location
+    if (this.state.playerShip.locationId !== fleetShip.locationId) {
+      const fleetLoc = fleetShip.locationId
+        ? this.state.locations[fleetShip.locationId].name
+        : 'unknown';
+      return { success: false, message: `Fleet ship is at ${fleetLoc}. Travel there to switch.`, error: 'NOT_SAME_LOCATION' };
+    }
+
+    // Fleet ship must also be docked
+    if (!fleetShip.docked) {
+      return { success: false, message: 'Fleet ship is not docked.', error: 'FLEET_NOT_DOCKED' };
+    }
+
+    // Swap ships
+    const oldActiveShip = this.state.playerShip;
+
+    // Convert active ship to fleet ship
+    const newFleetShip: FleetShip = {
+      ...oldActiveShip,
+      captainId: null,  // Player leaves, ship needs captain
+      fleetStatus: 'idle',
+      profitToDate: 0,
+      profitSinceLastDeposit: 0,
+      lastDepositAt: this.state.time,
+    };
+    this.state.fleetShips[oldActiveShip.id] = newFleetShip;
+
+    // Convert fleet ship to active ship (strip fleet properties)
+    const { captainId: _cap, fleetStatus: _fs, profitToDate: _pt, profitSinceLastDeposit: _psl, lastDepositAt: _ld, assignedRouteId: _ar, ...baseShip } = fleetShip;
+    this.state.playerShip = baseShip as Ship;
+
+    // Remove from fleet
+    delete this.state.fleetShips[shipId];
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'system',
+      message: `Switched to ${this.state.playerShip.name}.`,
+      details: { oldShipId: oldActiveShip.id, newShipId: shipId },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Now controlling ${this.state.playerShip.name}.`,
+      logs: [log],
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // FLEET SHIP COMMANDS (Phase 2)
+  // --------------------------------------------------------------------------
+
+  private cmdBuyFleetShip(classId: string, name: string): CommandResult {
+    if (!this.state.player.headquarters) {
+      return { success: false, message: 'You need a headquarters to buy fleet ships.', error: 'NO_HQ' };
+    }
+    if (!this.state.playerShip?.docked) {
+      return { success: false, message: 'You must be docked to buy ships.', error: 'NOT_DOCKED' };
+    }
+
+    const location = this.state.locations[this.state.playerShip.locationId!];
+    if (!location.repairAvailable) {
+      return { success: false, message: 'Must be at a shipyard (repair facility) to buy ships.', error: 'NO_SHIPYARD' };
+    }
+
+    const shipClass = this.state.shipClasses[classId];
+    if (!shipClass) {
+      return { success: false, message: `Unknown ship class: ${classId}`, error: 'UNKNOWN_CLASS' };
+    }
+
+    if (this.state.player.credits < shipClass.basePrice) {
+      return { success: false, message: `Insufficient funds. Need ${shipClass.basePrice} CGC.`, error: 'INSUFFICIENT_FUNDS' };
+    }
+
+    // Create fleet ship
+    const shipId = `fleet_${Date.now()}_${this.rng.int(1000, 9999)}`;
+    const fleetShip: FleetShip = {
+      id: shipId,
+      name: name || `${shipClass.name} ${shipId.slice(-4)}`,
+      classId,
+      ownerId: 'player',
+      hull: shipClass.hullPoints,
+      fuel: shipClass.fuelCapacity,
+      cargo: {
+        capacity: shipClass.cargoCapacity,
+        used: 0,
+        items: [],
+      },
+      crew: [],
+      upgrades: [],
+      locationId: this.state.playerShip.locationId,
+      docked: true,
+      travelRoute: undefined,
+      // Fleet-specific fields
+      captainId: null,
+      fleetStatus: 'idle',
+      profitToDate: 0,
+      profitSinceLastDeposit: 0,
+      lastDepositAt: this.state.time,
+    };
+
+    this.state.player.credits -= shipClass.basePrice;
+    this.state.player.ships.push(shipId);
+    this.state.fleetShips[shipId] = fleetShip;
+    this.state.player.stats.shipsBought++;
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Purchased fleet ship ${fleetShip.name} (${shipClass.name}) for ${shipClass.basePrice} CGC.`,
+      details: { shipId, classId, cost: shipClass.basePrice },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Purchased ${fleetShip.name}! Assign a captain to begin operations.`,
+      logs: [log],
+    };
+  }
+
+  private cmdSellFleetShip(shipId: ShipId): CommandResult {
+    const fleetShip = this.state.fleetShips[shipId];
+    if (!fleetShip) {
+      return { success: false, message: 'Ship not found in your fleet.', error: 'SHIP_NOT_FOUND' };
+    }
+    if (!fleetShip.docked) {
+      return { success: false, message: 'Fleet ship must be docked to sell.', error: 'NOT_DOCKED' };
+    }
+    if (fleetShip.cargo.used > 0) {
+      return { success: false, message: 'Must empty cargo before selling.', error: 'CARGO_NOT_EMPTY' };
+    }
+    if (!this.state.playerShip?.docked) {
+      return { success: false, message: 'You must be docked.', error: 'NOT_DOCKED' };
+    }
+    if (this.state.playerShip.locationId !== fleetShip.locationId) {
+      return { success: false, message: 'Must be at same location as fleet ship to sell it.', error: 'NOT_SAME_LOCATION' };
+    }
+
+    const shipClass = this.state.shipClasses[fleetShip.classId];
+    const salePrice = Math.floor(shipClass.basePrice * 0.5);
+
+    // Unassign captain if any
+    if (fleetShip.captainId) {
+      const captain = this.state.player.crew.find(c => c.id === fleetShip.captainId);
+      if (captain) {
+        captain.assignedShipId = undefined;
+      }
+    }
+
+    this.state.player.credits += salePrice;
+    this.state.player.ships = this.state.player.ships.filter(id => id !== shipId);
+    delete this.state.fleetShips[shipId];
+    this.state.player.stats.shipsSold++;
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Sold fleet ship ${fleetShip.name} for ${salePrice} CGC.`,
+      details: { shipId, salePrice },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Sold ${fleetShip.name} for ${salePrice} CGC.`,
+      logs: [log],
+    };
+  }
+
+  private cmdAssignCaptain(crewId: CrewId, shipId: ShipId): CommandResult {
+    const crew = this.state.player.crew.find(c => c.id === crewId);
+    if (!crew) {
+      return { success: false, message: 'Crew member not found.', error: 'CREW_NOT_FOUND' };
+    }
+    if (crew.role !== 'captain') {
+      return { success: false, message: 'Only captains can command fleet ships.', error: 'NOT_CAPTAIN' };
+    }
+    if (crew.assignedShipId) {
+      return { success: false, message: 'Captain is already assigned to another ship.', error: 'ALREADY_ASSIGNED' };
+    }
+
+    const fleetShip = this.state.fleetShips[shipId];
+    if (!fleetShip) {
+      return { success: false, message: 'Ship not found in your fleet.', error: 'SHIP_NOT_FOUND' };
+    }
+    if (fleetShip.captainId) {
+      return { success: false, message: 'Ship already has a captain assigned.', error: 'HAS_CAPTAIN' };
+    }
+
+    crew.assignedShipId = shipId;
+    fleetShip.captainId = crewId;
+    fleetShip.fleetStatus = 'idle';  // Ready for orders
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'crew',
+      message: `${crew.name} assigned as captain of ${fleetShip.name}.`,
+      details: { crewId, shipId },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `${crew.name} is now captain of ${fleetShip.name}.`,
+      logs: [log],
+    };
+  }
+
+  private cmdUnassignCaptain(shipId: ShipId): CommandResult {
+    const fleetShip = this.state.fleetShips[shipId];
+    if (!fleetShip) {
+      return { success: false, message: 'Ship not found in your fleet.', error: 'SHIP_NOT_FOUND' };
+    }
+    if (!fleetShip.captainId) {
+      return { success: false, message: 'Ship has no captain assigned.', error: 'NO_CAPTAIN' };
+    }
+
+    const captain = this.state.player.crew.find(c => c.id === fleetShip.captainId);
+    if (captain) {
+      captain.assignedShipId = undefined;
+    }
+
+    const captainName = captain?.name ?? 'Unknown';
+    fleetShip.captainId = null;
+    fleetShip.fleetStatus = 'idle';
+    fleetShip.assignedRouteId = undefined;  // Clear route when captain leaves
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'crew',
+      message: `${captainName} unassigned from ${fleetShip.name}.`,
+      details: { shipId },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Captain unassigned from ${fleetShip.name}. Ship is now idle.`,
+      logs: [log],
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // TRADE ROUTE COMMANDS (Phase 3)
+  // --------------------------------------------------------------------------
+
+  private cmdCreateRoute(name: string): CommandResult {
+    const routeId = `route_${Date.now()}_${this.rng.int(1000, 9999)}`;
+
+    this.state.tradeRoutes[routeId] = {
+      id: routeId,
+      name,
+      stops: [],
+      assignedShipId: null,
+    };
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'system',
+      message: `Created trade route "${name}".`,
+      details: { routeId },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Created trade route "${name}" (${routeId}). Add stops with add_stop command.`,
+      logs: [log],
+    };
+  }
+
+  private cmdAddStop(routeId: TradeRouteId, locationId: LocationId, action: 'buy' | 'sell' | 'both', commodities: CommodityId[]): CommandResult {
+    const route = this.state.tradeRoutes[routeId];
+    if (!route) {
+      return { success: false, message: 'Route not found.', error: 'ROUTE_NOT_FOUND' };
+    }
+
+    const location = this.state.locations[locationId];
+    if (!location) {
+      return { success: false, message: `Unknown location: ${locationId}`, error: 'UNKNOWN_LOCATION' };
+    }
+
+    // Validate commodities
+    for (const comId of commodities) {
+      if (!this.state.commodities[comId]) {
+        return { success: false, message: `Unknown commodity: ${comId}`, error: 'UNKNOWN_COMMODITY' };
+      }
+    }
+
+    route.stops.push({
+      locationId,
+      action,
+      commodities,
+    });
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'system',
+      message: `Added stop at ${location.name} to route "${route.name}".`,
+      details: { routeId, locationId, action, commodities },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Added stop at ${location.name} (${action}: ${commodities.join(', ')}).`,
+      logs: [log],
+    };
+  }
+
+  private cmdAssignRoute(routeId: TradeRouteId, shipId: ShipId): CommandResult {
+    const route = this.state.tradeRoutes[routeId];
+    if (!route) {
+      return { success: false, message: 'Route not found.', error: 'ROUTE_NOT_FOUND' };
+    }
+    if (route.stops.length < 2) {
+      return { success: false, message: 'Route needs at least 2 stops.', error: 'INSUFFICIENT_STOPS' };
+    }
+
+    const fleetShip = this.state.fleetShips[shipId];
+    if (!fleetShip) {
+      return { success: false, message: 'Ship not found in your fleet.', error: 'SHIP_NOT_FOUND' };
+    }
+    if (!fleetShip.captainId) {
+      return { success: false, message: 'Ship needs a captain to run routes.', error: 'NO_CAPTAIN' };
+    }
+
+    // Unassign from previous route if any
+    if (route.assignedShipId) {
+      const oldShip = this.state.fleetShips[route.assignedShipId];
+      if (oldShip) {
+        oldShip.assignedRouteId = undefined;
+      }
+    }
+
+    route.assignedShipId = shipId;
+    fleetShip.assignedRouteId = routeId;
+    fleetShip.fleetStatus = 'trading';
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'system',
+      message: `${fleetShip.name} assigned to route "${route.name}".`,
+      details: { routeId, shipId },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `${fleetShip.name} now running route "${route.name}".`,
+      logs: [log],
+    };
+  }
+
+  private cmdClearRoute(shipId: ShipId): CommandResult {
+    const fleetShip = this.state.fleetShips[shipId];
+    if (!fleetShip) {
+      return { success: false, message: 'Ship not found in your fleet.', error: 'SHIP_NOT_FOUND' };
+    }
+
+    if (fleetShip.assignedRouteId) {
+      const route = this.state.tradeRoutes[fleetShip.assignedRouteId];
+      if (route) {
+        route.assignedShipId = null;
+      }
+    }
+
+    fleetShip.assignedRouteId = undefined;
+    fleetShip.fleetStatus = 'idle';
+
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'system',
+      message: `${fleetShip.name} route cleared. Ship is now idle.`,
+      details: { shipId },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `${fleetShip.name} is now idle.`,
+      logs: [log],
+    };
+  }
+
+  private cmdListRoutes(): CommandResult {
+    const routeIds = Object.keys(this.state.tradeRoutes);
+    if (routeIds.length === 0) {
+      return { success: true, message: 'No trade routes defined.' };
+    }
+
+    const lines: string[] = ['=== TRADE ROUTES ==='];
+    for (const routeId of routeIds) {
+      const route = this.state.tradeRoutes[routeId];
+      const assignedShip = route.assignedShipId
+        ? this.state.fleetShips[route.assignedShipId]?.name ?? 'Unknown'
+        : 'None';
+      lines.push(`\n${route.name} (${routeId})`);
+      lines.push(`  Assigned to: ${assignedShip}`);
+      lines.push(`  Stops: ${route.stops.length}`);
+      for (const stop of route.stops) {
+        const loc = this.state.locations[stop.locationId];
+        lines.push(`    - ${loc.name}: ${stop.action} [${stop.commodities.join(', ')}]`);
+      }
+    }
+
+    return { success: true, message: lines.join('\n') };
+  }
+
+  private cmdRouteStatus(routeId: TradeRouteId): CommandResult {
+    const route = this.state.tradeRoutes[routeId];
+    if (!route) {
+      return { success: false, message: 'Route not found.', error: 'ROUTE_NOT_FOUND' };
+    }
+
+    const lines: string[] = [`=== ${route.name} ===`];
+
+    if (route.assignedShipId) {
+      const ship = this.state.fleetShips[route.assignedShipId];
+      if (ship) {
+        const loc = ship.locationId
+          ? this.state.locations[ship.locationId].name
+          : 'In transit';
+        lines.push(`Ship: ${ship.name}`);
+        lines.push(`Status: ${ship.fleetStatus}`);
+        lines.push(`Location: ${loc}`);
+        lines.push(`Profit since last deposit: ${ship.profitSinceLastDeposit} CGC`);
+      }
+    } else {
+      lines.push('No ship assigned.');
+    }
+
+    lines.push('\nStops:');
+    for (let i = 0; i < route.stops.length; i++) {
+      const stop = route.stops[i];
+      const loc = this.state.locations[stop.locationId];
+      lines.push(`  ${i + 1}. ${loc.name}: ${stop.action} [${stop.commodities.join(', ')}]`);
+    }
+
+    return { success: true, message: lines.join('\n') };
+  }
+
+  // --------------------------------------------------------------------------
   // MISSION COMMANDS
   // --------------------------------------------------------------------------
 
@@ -1603,6 +2291,10 @@ export class Game {
     // NPC simulation (spawning, travel, trading)
     tickNPCShips(this.state, this.rng);
 
+    // Tick fleet ships (automated trading)
+    const fleetLogs = tickFleetShips(this.state, this.rng);
+    this.state.log.push(...fleetLogs);
+
     // Mission processing (check deadlines)
     tickMissions(this.state);
 
@@ -1656,11 +2348,18 @@ export class Game {
       totalWages += crew.wage;
     }
 
-    // Docking fees
+    // Docking fees (with HQ discount if applicable)
     let dockingFees = 0;
     if (this.state.playerShip?.docked && this.state.playerShip.locationId) {
       const location = this.state.locations[this.state.playerShip.locationId];
       dockingFees = location.dockingFee;
+
+      // Apply HQ docking discount
+      if (this.state.player.headquarters &&
+          this.state.playerShip.locationId === this.state.player.headquarters.locationId) {
+        const discount = HQ_BENEFITS[this.state.player.headquarters.level].dockingDiscount;
+        dockingFees = Math.round(dockingFees * (1 - discount));
+      }
     }
 
     // Ship maintenance (includes upgrade maintenance)
@@ -1670,15 +2369,40 @@ export class Game {
       maintenance = effectiveStats.maintenanceCost;
     }
 
-    const totalExpenses = totalWages + dockingFees + maintenance;
-    if (totalExpenses > 0) {
-      this.state.player.credits -= totalExpenses;
+    // Fleet ship maintenance
+    let fleetMaintenance = 0;
+    for (const shipId of Object.keys(this.state.fleetShips)) {
+      const ship = this.state.fleetShips[shipId];
+      const shipClass = this.state.shipClasses[ship.classId];
+      fleetMaintenance += shipClass.maintenanceCost;
+    }
+
+    // Regional HQ passive income
+    let passiveIncome = 0;
+    if (this.state.player.headquarters) {
+      passiveIncome = HQ_BENEFITS[this.state.player.headquarters.level].passiveIncomePerDay;
+    }
+
+    const totalExpenses = totalWages + dockingFees + maintenance + fleetMaintenance;
+    const netChange = passiveIncome - totalExpenses;
+
+    if (totalExpenses > 0 || passiveIncome > 0) {
+      this.state.player.credits += netChange;
+
+      let message = `Daily expenses: ${totalExpenses} CGC (wages: ${totalWages}, docking: ${dockingFees}, maintenance: ${maintenance}`;
+      if (fleetMaintenance > 0) {
+        message += `, fleet: ${fleetMaintenance}`;
+      }
+      message += ')';
+      if (passiveIncome > 0) {
+        message += ` | HQ income: +${passiveIncome} CGC`;
+      }
 
       const log: LogEntry = {
         time: this.state.time,
         type: 'finance',
-        message: `Daily expenses: ${totalExpenses} CGC (wages: ${totalWages}, docking: ${dockingFees}, maintenance: ${maintenance})`,
-        details: { totalWages, dockingFees, maintenance },
+        message,
+        details: { totalWages, dockingFees, maintenance, fleetMaintenance, passiveIncome },
       };
       this.state.log.push(log);
 

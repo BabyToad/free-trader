@@ -243,6 +243,32 @@ export interface ActiveTravel {
   arrivesAt: GameTime;
 }
 
+// ============================================================================
+// FLEET SHIPS
+// ============================================================================
+
+export type FleetShipStatus = 'idle' | 'trading' | 'traveling' | 'damaged' | 'destroyed';
+
+export interface FleetShip extends Ship {
+  /** Captain assigned to this fleet ship (required to operate) */
+  captainId: CrewId | null;
+
+  /** Current fleet status */
+  fleetStatus: FleetShipStatus;
+
+  /** Lifetime earnings for this ship */
+  profitToDate: number;
+
+  /** Credits earned since last HQ deposit */
+  profitSinceLastDeposit: number;
+
+  /** When ship last deposited profits at HQ */
+  lastDepositAt: GameTime;
+
+  /** Trade route this ship is running (if any) */
+  assignedRouteId?: string;
+}
+
 export interface CrewMember {
   id: CrewId;
   name: string;
@@ -251,6 +277,9 @@ export interface CrewMember {
   loyalty: number;            // 0-100
   wage: number;               // CGC per day
   hiredAt: GameTime;
+
+  /** For fleet: which ship this captain is assigned to */
+  assignedShipId?: ShipId;
 }
 
 export type CrewRole =
@@ -300,6 +329,20 @@ export interface FactionReputation {
 }
 
 // ============================================================================
+// HEADQUARTERS
+// ============================================================================
+
+export type HQLevel = 'office' | 'warehouse' | 'trade_hub' | 'regional_hq';
+
+export interface Headquarters {
+  locationId: LocationId;
+  level: HQLevel;
+  establishedAt: GameTime;
+  storedCargo: CargoItem[];   // For warehouse+ levels
+  pendingDeposits: number;    // Credits waiting from fleet
+}
+
+// ============================================================================
 // PLAYER & COMPANY
 // ============================================================================
 
@@ -310,6 +353,12 @@ export interface PlayerCompany {
   crew: CrewMember[];
   reputation: FactionReputation[];
   storedUpgrades: StoredUpgrade[];  // Removed upgrades in storage
+
+  /** Headquarters for fleet operations */
+  headquarters?: Headquarters;
+
+  /** Currently controlled ship (for fleet switching) */
+  activeShipId?: ShipId;
 
   /** If bankrupt, player works as crew */
   employedAs?: {
@@ -540,6 +589,25 @@ export interface NewsState {
 }
 
 // ============================================================================
+// TRADE ROUTES (for fleet automation)
+// ============================================================================
+
+export type TradeRouteId = string;
+
+export interface TradeRouteStop {
+  locationId: LocationId;
+  action: 'buy' | 'sell' | 'both';
+  commodities: CommodityId[];
+}
+
+export interface TradeRoute {
+  id: TradeRouteId;
+  name: string;
+  stops: TradeRouteStop[];
+  assignedShipId: ShipId | null;
+}
+
+// ============================================================================
 // GAME LOG
 // ============================================================================
 
@@ -593,6 +661,10 @@ export interface GameState {
   player: PlayerCompany;
   playerShip: Ship | null;    // Active ship (null if working as crew)
 
+  /** Fleet (player-owned ships besides active ship) */
+  fleetShips: Record<ShipId, FleetShip>;
+  tradeRoutes: Record<TradeRouteId, TradeRoute>;
+
   /** Events */
   activeEvents: GameEvent[];
   eventHistory: GameEvent[];
@@ -641,6 +713,25 @@ export type Command =
   | { type: 'install_upgrade'; upgradeId: UpgradeId }
   | { type: 'remove_upgrade'; upgradeId: UpgradeId }
   | { type: 'ship_upgrades' }
+  // Headquarters commands (Phase 1)
+  | { type: 'establish_hq' }
+  | { type: 'upgrade_hq' }
+  | { type: 'switch_ship'; shipId: ShipId }
+  | { type: 'fleet_status' }
+  | { type: 'collect_deposits' }
+  // Fleet ship commands (Phase 2)
+  | { type: 'buy_fleet_ship'; classId: string; name: string }
+  | { type: 'sell_fleet_ship'; shipId: ShipId }
+  | { type: 'assign_captain'; crewId: CrewId; shipId: ShipId }
+  | { type: 'unassign_captain'; shipId: ShipId }
+  // Trade route commands (Phase 3)
+  | { type: 'create_route'; name: string }
+  | { type: 'add_stop'; routeId: TradeRouteId; locationId: LocationId; action: 'buy' | 'sell' | 'both'; commodities: CommodityId[] }
+  | { type: 'assign_route'; routeId: TradeRouteId; shipId: ShipId }
+  | { type: 'clear_route'; shipId: ShipId }
+  | { type: 'list_routes' }
+  | { type: 'route_status'; routeId: TradeRouteId }
+  // Save/Load
   | { type: 'save'; slot: string }
   | { type: 'load'; slot: string }
   | { type: 'new_game'; seed?: RandomSeed };
