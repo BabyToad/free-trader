@@ -330,6 +330,110 @@ function executeTextCommand(game: Game, input: string): { success: boolean; mess
       gameCmd = { type: 'resume' };
       break;
 
+    // === FLEET/COMPANY COMMANDS ===
+    case 'establish_hq':
+    case 'hq':
+      gameCmd = { type: 'establish_hq' };
+      break;
+
+    case 'upgrade_hq':
+      gameCmd = { type: 'upgrade_hq' };
+      break;
+
+    case 'fleet_status':
+    case 'fleet':
+      gameCmd = { type: 'fleet_status' };
+      break;
+
+    case 'collect_deposits':
+    case 'collect':
+      gameCmd = { type: 'collect_deposits' };
+      break;
+
+    case 'switch_ship':
+    case 'switch':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: switch_ship <ship_id>' };
+      }
+      gameCmd = { type: 'switch_ship', shipId: args[0] };
+      break;
+
+    case 'buy_fleet_ship':
+    case 'buyfleet':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: buyfleet <class_id> [name]' };
+      }
+      gameCmd = { type: 'buy_fleet_ship', classId: args[0], name: args.slice(1).join(' ') || undefined };
+      break;
+
+    case 'sell_fleet_ship':
+    case 'sellfleet':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: sellfleet <ship_id>' };
+      }
+      gameCmd = { type: 'sell_fleet_ship', shipId: args[0] };
+      break;
+
+    case 'assign_captain':
+      if (args.length < 2) {
+        return { success: false, message: 'Usage: assign_captain <crew_id> <ship_id>' };
+      }
+      gameCmd = { type: 'assign_captain', crewId: args[0], shipId: args[1] };
+      break;
+
+    case 'unassign_captain':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: unassign_captain <ship_id>' };
+      }
+      gameCmd = { type: 'unassign_captain', shipId: args[0] };
+      break;
+
+    // === TRADE ROUTE COMMANDS ===
+    case 'create_route':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: create_route <name>' };
+      }
+      gameCmd = { type: 'create_route', name: args.join(' ') };
+      break;
+
+    case 'add_stop':
+      if (args.length < 3) {
+        return { success: false, message: 'Usage: add_stop <route_id> <location_id> <buy|sell|both> [commodities...]' };
+      }
+      gameCmd = {
+        type: 'add_stop',
+        routeId: args[0],
+        locationId: args[1],
+        action: args[2] as 'buy' | 'sell' | 'both',
+        commodities: args.slice(3),
+      };
+      break;
+
+    case 'assign_route':
+      if (args.length < 2) {
+        return { success: false, message: 'Usage: assign_route <route_id> <ship_id>' };
+      }
+      gameCmd = { type: 'assign_route', routeId: args[0], shipId: args[1] };
+      break;
+
+    case 'clear_route':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: clear_route <ship_id>' };
+      }
+      gameCmd = { type: 'clear_route', shipId: args[0] };
+      break;
+
+    case 'list_routes':
+      gameCmd = { type: 'list_routes' };
+      break;
+
+    case 'route_status':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: route_status <route_id>' };
+      }
+      gameCmd = { type: 'route_status', routeId: args[0] };
+      break;
+
     default:
       return { success: false, message: `Unknown command: ${cmd}. Type "help" for commands.` };
   }
@@ -386,6 +490,27 @@ ${chalk.bold('SHIP')}
 
 ${chalk.bold('TIME')}
   wait [hours]   Wait (advance time)
+
+${chalk.bold('COMPANY/FLEET')}
+  hq                       Establish headquarters (5000 CGC)
+  upgrade_hq               Upgrade HQ to next level
+  fleet                    Show fleet status
+  collect                  Collect fleet deposits at HQ
+  switch <ship_id>         Switch to control another ship
+
+${chalk.bold('FLEET SHIPS')}
+  buyfleet <class> [name]  Buy fleet ship (requires HQ)
+  sellfleet <ship_id>      Sell fleet ship (50% value)
+  assign_captain <crew_id> <ship_id>   Assign captain to fleet ship
+  unassign_captain <ship_id>           Remove captain from ship
+
+${chalk.bold('TRADE ROUTES')}
+  create_route <name>      Create new trade route
+  add_stop <route_id> <loc_id> <buy|sell|both> [commodities]
+  assign_route <route_id> <ship_id>   Start automated trading
+  clear_route <ship_id>    Stop automated trading
+  list_routes              List all routes
+  route_status <route_id>  Show route details
 
 ${chalk.bold('GAME')}
   save [slot]    Save game
