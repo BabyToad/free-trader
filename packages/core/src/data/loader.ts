@@ -16,6 +16,9 @@ import type {
   ExchangeRates,
   FactionReputation,
   HQLevel,
+  CreditTier,
+  CreditEventType,
+  Lender,
 } from '../types.js';
 
 // ============================================================================
@@ -584,3 +587,113 @@ export const CAPTAIN_PROFIT_CUT = 0.20;  // 20%
 
 /** Ship resale value as percentage of purchase price */
 export const SHIP_RESALE_PERCENTAGE = 0.50;  // 50%
+
+// ============================================================================
+// CREDIT SYSTEM
+// ============================================================================
+
+/** Starting credit score for new players (Fair tier) */
+export const STARTING_CREDIT_SCORE = 650;
+
+/** Credit tier thresholds (FICO-like 300-850 scale) */
+export const CREDIT_TIERS: Record<CreditTier, { min: number; max: number }> = {
+  excellent: { min: 750, max: 850 },
+  good: { min: 700, max: 749 },
+  fair: { min: 650, max: 699 },
+  poor: { min: 550, max: 649 },
+  very_poor: { min: 300, max: 549 },
+};
+
+/** Score impacts for credit events */
+export const CREDIT_SCORE_IMPACTS: Record<CreditEventType, number> = {
+  payment_on_time: 5,
+  payment_late: -10,
+  payment_missed: -25,
+  default: -100,
+  payoff: 15,
+  bankruptcy: -200,
+  inquiry: -3,
+};
+
+/** Score calculation weights (FICO-like) */
+export const CREDIT_SCORE_WEIGHTS = {
+  paymentHistory: 0.35,
+  creditUtilization: 0.30,
+  creditAge: 0.15,
+  creditMix: 0.10,
+  newCredit: 0.10,
+};
+
+// ============================================================================
+// LENDERS
+// ============================================================================
+
+/** Default lenders available in the game */
+export const DEFAULT_LENDERS: Lender[] = [
+  {
+    id: 'counters_guild',
+    name: 'Counters Guild',
+    type: 'bank',
+    floorRate: 0.04,
+    maxLoanToValue: 0.85,
+    collectionMethod: 'legal',
+    products: [
+      {
+        id: 'credit_builder',
+        name: 'Credit Builder',
+        type: 'credit_builder',
+        minAmount: 1000,
+        maxAmount: 2000,
+        baseRate: 0.08,
+        termDays: { min: 30, max: 60 },
+        requirements: {
+          minCreditScore: 0,
+          maxCreditScore: 680,
+          minAccountAge: 0,
+          maxExistingDebt: 0,
+        },
+        collateralRequired: false,
+        earlyPaymentPenalty: 0,
+      },
+      {
+        id: 'personal_loan',
+        name: 'Personal Loan',
+        type: 'personal',
+        minAmount: 2000,
+        maxAmount: 10000,
+        baseRate: 0.08,
+        termDays: { min: 30, max: 90 },
+        requirements: {
+          minCreditScore: 680,
+          minAccountAge: 14,
+        },
+        collateralRequired: false,
+        earlyPaymentPenalty: 0.02,
+      },
+      {
+        id: 'ship_mortgage',
+        name: 'Ship Mortgage',
+        type: 'ship_mortgage',
+        minAmount: 5000,
+        maxAmount: 100000,
+        baseRate: 0.06,
+        termDays: { min: 60, max: 180 },
+        requirements: {
+          minCreditScore: 700,
+          minAccountAge: 30,
+        },
+        collateralRequired: true,
+        earlyPaymentPenalty: 0.03,
+      },
+    ],
+  },
+];
+
+/** Interest rate adjustments by credit tier */
+export const CREDIT_TIER_RATE_ADJUSTMENTS: Record<CreditTier, number> = {
+  excellent: 0,
+  good: 0,
+  fair: 0.02,
+  poor: 0.05,
+  very_poor: 0.10,
+};

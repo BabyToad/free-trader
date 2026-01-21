@@ -434,6 +434,56 @@ function executeTextCommand(game: Game, input: string): { success: boolean; mess
       gameCmd = { type: 'route_status', routeId: args[0] };
       break;
 
+    // === FINANCE COMMANDS ===
+    case 'credit':
+    case 'credit_report':
+      gameCmd = { type: 'credit_report' };
+      break;
+
+    case 'lenders':
+    case 'list_lenders':
+      gameCmd = { type: 'list_lenders' };
+      break;
+
+    case 'loans':
+    case 'list_loans':
+      gameCmd = { type: 'list_loans' };
+      break;
+
+    case 'apply_loan':
+    case 'loan':
+      if (args.length < 4) {
+        return { success: false, message: 'Usage: loan <lender_id> <product_id> <amount> <term_days>\nExample: loan counters_guild credit_builder 1500 45' };
+      }
+      gameCmd = {
+        type: 'apply_loan',
+        lenderId: args[0],
+        productId: args[1],
+        amount: parseInt(args[2]),
+        termDays: parseInt(args[3]),
+      };
+      break;
+
+    case 'pay_loan':
+    case 'pay':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: pay <loan_id> [amount]\nIf no amount specified, pays the weekly payment.' };
+      }
+      gameCmd = {
+        type: 'pay_loan',
+        loanId: args[0],
+        amount: args[1] ? parseInt(args[1]) : undefined,
+      };
+      break;
+
+    case 'payoff_loan':
+    case 'payoff':
+      if (args.length < 1) {
+        return { success: false, message: 'Usage: payoff <loan_id>' };
+      }
+      gameCmd = { type: 'payoff_loan', loanId: args[0] };
+      break;
+
     default:
       return { success: false, message: `Unknown command: ${cmd}. Type "help" for commands.` };
   }
@@ -511,6 +561,14 @@ ${chalk.bold('TRADE ROUTES')}
   clear_route <ship_id>    Stop automated trading
   list_routes              List all routes
   route_status <route_id>  Show route details
+
+${chalk.bold('FINANCE')}
+  credit         Show credit score report
+  lenders        List available lenders
+  loans          List active loans
+  loan <lender> <product> <amount> <term>   Apply for a loan
+  pay <loan_id> [amount]   Make loan payment
+  payoff <loan_id>         Pay off entire loan
 
 ${chalk.bold('GAME')}
   save [slot]    Save game

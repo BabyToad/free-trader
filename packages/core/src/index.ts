@@ -37,7 +37,18 @@ export {
   HQ_BENEFITS,
   CAPTAIN_PROFIT_CUT,
   SHIP_RESALE_PERCENTAGE,
+  // Credit system
+  STARTING_CREDIT_SCORE,
+  CREDIT_TIERS,
+  CREDIT_SCORE_IMPACTS,
+  CREDIT_SCORE_WEIGHTS,
+  // Lending system
+  DEFAULT_LENDERS,
+  CREDIT_TIER_RATE_ADJUSTMENTS,
 } from './data/loader.js';
 
 // Fleet simulation
 export { tickFleetShips, FLEET_EVENTS } from './simulation/fleet.js';
+
+// Finance
+export * from './finance/index.js';

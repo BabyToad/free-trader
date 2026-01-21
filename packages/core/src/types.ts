@@ -368,6 +368,9 @@ export interface PlayerCompany {
     employer: string;         // NPC company name
   };
 
+  /** Finance state (credit, loans) */
+  finance?: FinanceState;
+
   /** Statistics */
   stats: PlayerStats;
 }
@@ -382,6 +385,178 @@ export interface PlayerStats {
   shipsBought: number;
   shipsSold: number;
   timesGoneBankrupt: number;
+}
+
+// ============================================================================
+// CREDIT & FINANCE
+// ============================================================================
+
+/** Credit tier based on FICO-like 300-850 scale */
+export type CreditTier = 'excellent' | 'good' | 'fair' | 'poor' | 'very_poor';
+
+/** Types of credit events that affect score */
+export type CreditEventType =
+  | 'payment_on_time'
+  | 'payment_late'
+  | 'payment_missed'
+  | 'default'
+  | 'payoff'
+  | 'bankruptcy'
+  | 'inquiry';
+
+/** A credit event that affects the player's credit score */
+export interface CreditEvent {
+  time: GameTime;
+  type: CreditEventType;
+  amount: number;
+  lenderId: string;
+  loanId?: string;
+}
+
+/** A credit inquiry from applying for a loan */
+export interface CreditInquiry {
+  time: GameTime;
+  lenderId: string;
+  approved: boolean;
+}
+
+/** Record of a bankruptcy */
+export interface BankruptcyRecord {
+  time: GameTime;
+  totalDebt: number;
+  dischargedAt?: GameTime;
+}
+
+/** Player's credit profile */
+export interface CreditProfile {
+  score: number;                      // 300-850
+  tier: CreditTier;
+  history: CreditEvent[];             // Last 100 events
+  inquiries: CreditInquiry[];         // Last 20 inquiries
+  bankruptcies: BankruptcyRecord[];
+  oldestAccountDate: GameTime | null;
+  lastUpdated: GameTime;
+}
+
+/** Breakdown of credit score factors */
+export interface ScoreFactors {
+  paymentHistory: number;     // 0-100, weighted 35%
+  creditUtilization: number;  // 0-100, weighted 30%
+  creditAge: number;          // 0-100, weighted 15%
+  creditMix: number;          // 0-100, weighted 10%
+  newCredit: number;          // 0-100, weighted 10%
+}
+
+// ============================================================================
+// LENDING
+// ============================================================================
+
+/** Type of lender */
+export type LenderType = 'bank' | 'faction' | 'trade_finance' | 'loan_shark';
+
+/** Current status of a loan */
+export type LoanStatus = 'active' | 'paid_off' | 'late' | 'delinquent' | 'default';
+
+/** Type of loan product */
+export type LoanType = 'credit_builder' | 'personal' | 'ship_mortgage' | 'cargo_line';
+
+/** Requirements to qualify for a loan product */
+export interface LoanRequirements {
+  minCreditScore: number;
+  maxCreditScore?: number;      // For products like credit builder
+  minAccountAge: number;        // In days
+  maxDebtToIncome?: number;     // Ratio
+  maxExistingDebt?: number;     // Absolute amount
+}
+
+/** A loan product offered by a lender */
+export interface LoanProduct {
+  id: string;
+  name: string;
+  type: LoanType;
+  minAmount: number;
+  maxAmount: number;
+  baseRate: number;             // Annual rate (0.08 = 8%)
+  termDays: { min: number; max: number };
+  requirements: LoanRequirements;
+  collateralRequired: boolean;
+  earlyPaymentPenalty: number;  // Percentage of remaining balance
+}
+
+/** A lender entity that offers loans */
+export interface Lender {
+  id: string;
+  name: string;
+  type: LenderType;
+  factionId?: FactionId;
+  products: LoanProduct[];
+  collectionMethod: 'legal' | 'aggressive' | 'violent';
+  floorRate: number;            // Minimum interest rate
+  maxLoanToValue: number;       // For collateralized loans
+}
+
+/** Record of a loan payment */
+export interface PaymentRecord {
+  time: GameTime;
+  amount: number;
+  principal: number;            // Amount applied to principal
+  interest: number;             // Amount applied to interest
+  late: boolean;
+}
+
+/** An active loan account */
+export interface LoanAccount {
+  id: string;
+  lenderId: string;
+  productId: string;
+  principal: number;
+  rate: number;                 // Annual interest rate
+  termDays: number;
+  weeklyPayment: number;
+  balance: number;
+  status: LoanStatus;
+  startDate: GameTime;
+  nextPaymentDue: GameTime;
+  collateral?: { type: 'ship' | 'cargo'; id: string; value: number };
+  payments: PaymentRecord[];
+  daysLate: number;
+}
+
+/** Application for a new loan */
+export interface LoanApplication {
+  lenderId: string;
+  productId: string;
+  amount: number;
+  termDays: number;
+  collateralId?: string;
+}
+
+/** Decision on a loan application */
+export interface LoanDecision {
+  approved: boolean;
+  reason?: string;
+  rate?: number;
+  weeklyPayment?: number;
+  totalInterest?: number;
+}
+
+/** Result of a loan payment */
+export interface PaymentResult {
+  success: boolean;
+  amountPaid: number;
+  principalPaid: number;
+  interestPaid: number;
+  shortfall?: number;
+  remainingBalance: number;
+}
+
+/** Player's complete finance state */
+export interface FinanceState {
+  credit: CreditProfile;
+  loans: Record<string, LoanAccount>;
+  totalDebt: number;
+  weeklyPayments: number;
+  creditUtilization: number;
 }
 
 // ============================================================================
@@ -653,6 +828,7 @@ export interface GameState {
   /** Economy */
   markets: MarketState;
   exchangeRates: ExchangeRates;
+  lenders: Record<string, Lender>;
 
   /** NPCs */
   npcShips: Record<ShipId, Ship>;
@@ -731,6 +907,13 @@ export type Command =
   | { type: 'clear_route'; shipId: ShipId }
   | { type: 'list_routes' }
   | { type: 'route_status'; routeId: TradeRouteId }
+  // Finance commands
+  | { type: 'credit_report' }
+  | { type: 'list_lenders' }
+  | { type: 'list_loans' }
+  | { type: 'apply_loan'; lenderId: string; productId: string; amount: number; termDays: number; collateralId?: string }
+  | { type: 'pay_loan'; loanId: string; amount?: number }
+  | { type: 'payoff_loan'; loanId: string }
   // Save/Load
   | { type: 'save'; slot: string }
   | { type: 'load'; slot: string }

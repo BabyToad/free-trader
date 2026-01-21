@@ -26,6 +26,8 @@ import type {
   GameEvent,
   TradeRouteId,
   FleetShip,
+  LoanApplication,
+  FinanceState,
 } from '../types.js';
 
 import { SeededRandom } from '../utils/random.js';
@@ -46,6 +48,7 @@ import {
   HQ_COSTS,
   HQ_UPGRADE_PATH,
   HQ_BENEFITS,
+  DEFAULT_LENDERS,
 } from '../data/loader.js';
 import { checkTriggers, processActiveEvents } from '../events/index.js';
 import { tickNPCShips } from './npc.js';
@@ -64,6 +67,18 @@ import {
   tickNewsEffects,
   formatRecentNews,
 } from '../news/index.js';
+import {
+  createInitialCreditProfile,
+  recordCreditEvent,
+  recordInquiry,
+  getScoreBreakdown,
+} from '../finance/credit.js';
+import {
+  evaluateLoanApplication,
+  createLoanAccount,
+  processLoanPayment,
+  getPayoffAmount,
+} from '../finance/lending.js';
 
 const GAME_VERSION = '0.1.0';
 
@@ -127,6 +142,7 @@ export class Game {
       upgrades,
       markets,
       exchangeRates: DEFAULT_EXCHANGE_RATES,
+      lenders: Object.fromEntries(DEFAULT_LENDERS.map((l) => [l.id, l])),
       npcShips: {},
       player,
       playerShip: null, // Player needs to buy a ship
@@ -163,6 +179,7 @@ export class Game {
       reputation: DEFAULT_STARTING_REPUTATION.map(r => ({ ...r })),
       storedUpgrades: [],
       employedAs: undefined,
+      finance: this.createStartingFinance(),
       stats: {
         totalProfits: 0,
         totalLosses: 0,
@@ -174,6 +191,16 @@ export class Game {
         shipsSold: 0,
         timesGoneBankrupt: 0,
       },
+    };
+  }
+
+  private createStartingFinance(): FinanceState {
+    return {
+      credit: createInitialCreditProfile(0),
+      loans: {},
+      totalDebt: 0,
+      weeklyPayments: 0,
+      creditUtilization: 0,
     };
   }
 
@@ -325,6 +352,19 @@ export class Game {
         return this.cmdListRoutes();
       case 'route_status':
         return this.cmdRouteStatus(command.routeId);
+      // Finance commands
+      case 'credit_report':
+        return this.cmdCreditReport();
+      case 'list_lenders':
+        return this.cmdListLenders();
+      case 'list_loans':
+        return this.cmdListLoans();
+      case 'apply_loan':
+        return this.cmdApplyLoan(command.lenderId, command.productId, command.amount, command.termDays, command.collateralId);
+      case 'pay_loan':
+        return this.cmdPayLoan(command.loanId, command.amount);
+      case 'payoff_loan':
+        return this.cmdPayoffLoan(command.loanId);
       default:
         return { success: false, message: 'Unknown command', error: 'UNKNOWN_COMMAND' };
     }
@@ -2320,6 +2360,11 @@ export class Game {
     if (this.state.time % 168 === 0) {
       this.generateNews();
     }
+
+    // Loan payment processing (every 168 hours = 1 week)
+    if (this.state.time % 168 === 0) {
+      this.processLoanPayments();
+    }
   }
 
   private completeTravel(): void {
@@ -2654,6 +2699,428 @@ export class Game {
         otherRep.reputation = Math.max(-100, Math.min(100, otherRep.reputation + spilloverAmount));
       }
     }
+  }
+
+  // --------------------------------------------------------------------------
+  // FINANCE COMMANDS
+  // --------------------------------------------------------------------------
+
+  private getFinanceState(): FinanceState {
+    if (!this.state.player.finance) {
+      this.state.player.finance = this.createStartingFinance();
+    }
+    return this.state.player.finance;
+  }
+
+  private cmdCreditReport(): CommandResult {
+    const finance = this.getFinanceState();
+    const breakdown = getScoreBreakdown(finance.credit);
+
+    const lines = [
+      `Credit Score: ${finance.credit.score} (${finance.credit.tier.replace('_', ' ').toUpperCase()})`,
+      '',
+      'Score Factors:',
+      `  Payment History: ${Math.round(breakdown.paymentHistory)}/100`,
+      `  Credit Utilization: ${Math.round(breakdown.creditUtilization)}/100`,
+      `  Credit Age: ${Math.round(breakdown.creditAge)}/100`,
+      `  Credit Mix: ${Math.round(breakdown.creditMix)}/100`,
+      `  New Credit: ${Math.round(breakdown.newCredit)}/100`,
+      '',
+      `Total Debt: ${finance.totalDebt} CGC`,
+      `Weekly Payments: ${Math.round(finance.weeklyPayments)} CGC`,
+      `Credit Utilization: ${Math.round(finance.creditUtilization * 100)}%`,
+    ];
+
+    if (finance.credit.bankruptcies.length > 0) {
+      lines.push('', `Bankruptcies on record: ${finance.credit.bankruptcies.length}`);
+    }
+
+    return { success: true, message: lines.join('\n') };
+  }
+
+  private cmdListLenders(): CommandResult {
+    const lines = ['Available Lenders:'];
+
+    for (const lender of Object.values(this.state.lenders)) {
+      lines.push(`\n${lender.name} (${lender.id})`);
+      lines.push(`  Type: ${lender.type}, Floor Rate: ${(lender.floorRate * 100).toFixed(1)}%`);
+      lines.push('  Products:');
+
+      for (const product of lender.products) {
+        const rateRange = `${(product.baseRate * 100).toFixed(1)}%+`;
+        const termRange = `${product.termDays.min}-${product.termDays.max} days`;
+        lines.push(`    - ${product.name}: ${product.minAmount}-${product.maxAmount} CGC at ${rateRange}, ${termRange}`);
+        lines.push(`      Requires: ${product.requirements.minCreditScore}+ credit score`);
+      }
+    }
+
+    return { success: true, message: lines.join('\n') };
+  }
+
+  private cmdListLoans(): CommandResult {
+    const finance = this.getFinanceState();
+    const loans = Object.values(finance.loans);
+
+    if (loans.length === 0) {
+      return { success: true, message: 'You have no active loans.' };
+    }
+
+    const lines = ['Your Loans:'];
+
+    for (const loan of loans) {
+      const lender = this.state.lenders[loan.lenderId];
+      const daysUntilPayment = Math.max(0, Math.ceil((loan.nextPaymentDue - this.state.time) / 24));
+
+      lines.push(`\n${loan.id} - ${lender?.name || loan.lenderId}`);
+      lines.push(`  Status: ${loan.status.toUpperCase()}`);
+      lines.push(`  Balance: ${Math.round(loan.balance)} CGC (of ${loan.principal} principal)`);
+      lines.push(`  Rate: ${(loan.rate * 100).toFixed(1)}%`);
+      lines.push(`  Weekly Payment: ${Math.round(loan.weeklyPayment)} CGC`);
+      lines.push(`  Next payment due in: ${daysUntilPayment} days`);
+
+      if (loan.daysLate > 0) {
+        lines.push(`  LATE: ${loan.daysLate} days overdue!`);
+      }
+    }
+
+    return { success: true, message: lines.join('\n') };
+  }
+
+  private cmdApplyLoan(
+    lenderId: string,
+    productId: string,
+    amount: number,
+    termDays: number,
+    collateralId?: string
+  ): CommandResult {
+    const finance = this.getFinanceState();
+    const lender = this.state.lenders[lenderId];
+
+    if (!lender) {
+      return { success: false, message: `Unknown lender: ${lenderId}`, error: 'NO_LENDER' };
+    }
+
+    const product = lender.products.find(p => p.id === productId);
+    if (!product) {
+      return { success: false, message: `Unknown product: ${productId}`, error: 'INVALID_PRODUCT' };
+    }
+
+    const application: LoanApplication = {
+      lenderId,
+      productId,
+      amount,
+      termDays,
+      collateralId,
+    };
+
+    // Record the inquiry
+    recordInquiry(finance.credit, {
+      time: this.state.time,
+      lenderId,
+      approved: false, // Will update if approved
+    });
+
+    const decision = evaluateLoanApplication(
+      finance.credit,
+      lender,
+      product,
+      application,
+      finance.totalDebt,
+      this.state.player.credits,
+      this.state.time
+    );
+
+    if (!decision.approved) {
+      return {
+        success: false,
+        message: `Loan denied: ${decision.reason}`,
+        error: 'LOAN_DENIED',
+      };
+    }
+
+    // Mark inquiry as approved
+    const lastInquiry = finance.credit.inquiries[finance.credit.inquiries.length - 1];
+    if (lastInquiry) {
+      lastInquiry.approved = true;
+    }
+
+    // Create the loan account
+    const account = createLoanAccount(decision, application, this.state.time);
+
+    // Add to player's loans
+    finance.loans[account.id] = account;
+    finance.totalDebt += account.principal;
+    finance.weeklyPayments += account.weeklyPayment;
+    finance.creditUtilization = this.calculateCreditUtilization(finance);
+
+    // Set oldest account date if this is first loan
+    if (finance.credit.oldestAccountDate === null) {
+      finance.credit.oldestAccountDate = this.state.time;
+    }
+
+    // Add credits to player
+    this.state.player.credits += amount;
+
+    // Log the transaction
+    const log: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Loan approved: ${amount} CGC from ${lender.name} at ${(decision.rate! * 100).toFixed(1)}%`,
+      details: { loanId: account.id, amount, rate: decision.rate },
+    };
+    this.state.log.push(log);
+
+    return {
+      success: true,
+      message: `Loan approved! ${amount} CGC deposited at ${(decision.rate! * 100).toFixed(1)}% annual rate.\nWeekly payment: ${Math.round(decision.weeklyPayment!)} CGC.\nTotal interest: ${Math.round(decision.totalInterest!)} CGC.\nLoan ID: ${account.id}`,
+      logs: [log],
+    };
+  }
+
+  private cmdPayLoan(loanId: string, amount?: number): CommandResult {
+    const finance = this.getFinanceState();
+    const loan = finance.loans[loanId];
+
+    if (!loan) {
+      return { success: false, message: `Unknown loan: ${loanId}`, error: 'LOAN_NOT_FOUND' };
+    }
+
+    if (loan.status === 'paid_off') {
+      return { success: false, message: 'This loan is already paid off.', error: 'ALREADY_PAID_OFF' };
+    }
+
+    const paymentAmount = amount ?? loan.weeklyPayment;
+
+    if (paymentAmount > this.state.player.credits) {
+      return {
+        success: false,
+        message: `Insufficient funds. You have ${this.state.player.credits} CGC, need ${paymentAmount} CGC.`,
+        error: 'INSUFFICIENT_FUNDS',
+      };
+    }
+
+    const previousBalance = loan.balance;
+    const result = processLoanPayment(loan, paymentAmount, this.state.time);
+
+    // Deduct payment from player
+    this.state.player.credits -= result.amountPaid;
+
+    // Update finance totals
+    const balanceReduction = previousBalance - result.remainingBalance;
+    finance.totalDebt = Math.max(0, finance.totalDebt - balanceReduction);
+
+    // Record credit event
+    const eventType = result.shortfall && result.shortfall > 0 ? 'payment_late' : 'payment_on_time';
+    recordCreditEvent(finance.credit, {
+      time: this.state.time,
+      type: eventType,
+      amount: result.amountPaid,
+      lenderId: loan.lenderId,
+      loanId: loan.id,
+    }, this.state.time);
+
+    // Handle payoff (check remainingBalance since processLoanPayment mutates status)
+    if (result.remainingBalance === 0) {
+      finance.weeklyPayments -= loan.weeklyPayment;
+      recordCreditEvent(finance.credit, {
+        time: this.state.time,
+        type: 'payoff',
+        amount: loan.principal,
+        lenderId: loan.lenderId,
+        loanId: loan.id,
+      }, this.state.time);
+
+      const payoffLog: LogEntry = {
+        time: this.state.time,
+        type: 'finance',
+        message: `Loan ${loanId} paid off!`,
+        details: { loanId, principalPaid: result.principalPaid, interestPaid: result.interestPaid },
+      };
+      this.state.log.push(payoffLog);
+
+      return {
+        success: true,
+        message: `Loan paid off! Principal: ${Math.round(result.principalPaid)} CGC, Interest: ${Math.round(result.interestPaid)} CGC.`,
+        logs: [payoffLog],
+      };
+    }
+
+    const paymentLog: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Loan payment: ${Math.round(result.amountPaid)} CGC to ${loanId}`,
+      details: { loanId, amountPaid: result.amountPaid, remainingBalance: result.remainingBalance },
+    };
+    this.state.log.push(paymentLog);
+
+    return {
+      success: true,
+      message: `Payment of ${Math.round(result.amountPaid)} CGC made. Principal: ${Math.round(result.principalPaid)} CGC, Interest: ${Math.round(result.interestPaid)} CGC. Remaining: ${Math.round(result.remainingBalance)} CGC.`,
+      logs: [paymentLog],
+    };
+  }
+
+  private cmdPayoffLoan(loanId: string): CommandResult {
+    const finance = this.getFinanceState();
+    const loan = finance.loans[loanId];
+
+    if (!loan) {
+      return { success: false, message: `Unknown loan: ${loanId}`, error: 'LOAN_NOT_FOUND' };
+    }
+
+    if (loan.status === 'paid_off') {
+      return { success: false, message: 'This loan is already paid off.', error: 'ALREADY_PAID_OFF' };
+    }
+
+    const payoffAmount = getPayoffAmount(loan);
+
+    if (payoffAmount > this.state.player.credits) {
+      return {
+        success: false,
+        message: `Insufficient funds to pay off loan. Need ${Math.round(payoffAmount)} CGC, you have ${this.state.player.credits} CGC.`,
+        error: 'INSUFFICIENT_FUNDS',
+      };
+    }
+
+    return this.cmdPayLoan(loanId, payoffAmount);
+  }
+
+  private calculateCreditUtilization(finance: FinanceState): number {
+    // Simple utilization based on total debt / credit limit
+    // For now, use a simple heuristic: utilization = debt / (debt + credits)
+    const totalCredit = finance.totalDebt + this.state.player.credits;
+    if (totalCredit === 0) return 0;
+    return finance.totalDebt / totalCredit;
+  }
+
+  /**
+   * Process weekly loan payments automatically.
+   * Called every 168 hours (1 week).
+   */
+  private processLoanPayments(): void {
+    const finance = this.state.player.finance;
+    if (!finance) return;
+
+    for (const loan of Object.values(finance.loans)) {
+      // Skip paid off loans
+      if (loan.status === 'paid_off') continue;
+
+      // Skip if payment not yet due
+      if (this.state.time < loan.nextPaymentDue) continue;
+
+      // Attempt auto-payment if player has funds
+      if (this.state.player.credits >= loan.weeklyPayment) {
+        const previousBalance = loan.balance;
+        const result = processLoanPayment(loan, loan.weeklyPayment, this.state.time);
+
+        // Deduct from player
+        this.state.player.credits -= result.amountPaid;
+
+        // Update finance totals
+        const balanceReduction = previousBalance - result.remainingBalance;
+        finance.totalDebt = Math.max(0, finance.totalDebt - balanceReduction);
+
+        // Record credit event
+        recordCreditEvent(finance.credit, {
+          time: this.state.time,
+          type: 'payment_on_time',
+          amount: result.amountPaid,
+          lenderId: loan.lenderId,
+          loanId: loan.id,
+        }, this.state.time);
+
+        // Log the payment
+        const paymentLog: LogEntry = {
+          time: this.state.time,
+          type: 'finance',
+          message: `Auto-payment: ${Math.round(result.amountPaid)} CGC to loan ${loan.id}`,
+          details: { loanId: loan.id, amountPaid: result.amountPaid },
+        };
+        this.state.log.push(paymentLog);
+
+        // Handle payoff
+        if (result.remainingBalance === 0) {
+          finance.weeklyPayments -= loan.weeklyPayment;
+          recordCreditEvent(finance.credit, {
+            time: this.state.time,
+            type: 'payoff',
+            amount: loan.principal,
+            lenderId: loan.lenderId,
+            loanId: loan.id,
+          }, this.state.time);
+
+          const payoffLog: LogEntry = {
+            time: this.state.time,
+            type: 'finance',
+            message: `Loan ${loan.id} fully paid off!`,
+            details: { loanId: loan.id },
+          };
+          this.state.log.push(payoffLog);
+        }
+      } else {
+        // Missed payment handling
+        this.handleMissedPayment(loan, finance);
+      }
+    }
+
+    // Update credit utilization
+    finance.creditUtilization = this.calculateCreditUtilization(finance);
+  }
+
+  /**
+   * Handle a missed loan payment.
+   * Updates loan status and records credit event.
+   */
+  private handleMissedPayment(loan: import('../types.js').LoanAccount, finance: FinanceState): void {
+    // Calculate days late
+    const hoursLate = this.state.time - loan.nextPaymentDue;
+    const daysLate = Math.floor(hoursLate / 24);
+    loan.daysLate = daysLate;
+
+    // Update status based on lateness
+    // Day 1-7: Late
+    // Day 8-30: Delinquent
+    // Day 31+: Default
+    if (daysLate >= 31) {
+      loan.status = 'default';
+      recordCreditEvent(finance.credit, {
+        time: this.state.time,
+        type: 'default',
+        amount: loan.balance,
+        lenderId: loan.lenderId,
+        loanId: loan.id,
+      }, this.state.time);
+    } else if (daysLate >= 8) {
+      loan.status = 'delinquent';
+      recordCreditEvent(finance.credit, {
+        time: this.state.time,
+        type: 'payment_missed',
+        amount: loan.weeklyPayment,
+        lenderId: loan.lenderId,
+        loanId: loan.id,
+      }, this.state.time);
+    } else if (daysLate >= 1) {
+      loan.status = 'late';
+      recordCreditEvent(finance.credit, {
+        time: this.state.time,
+        type: 'payment_late',
+        amount: loan.weeklyPayment,
+        lenderId: loan.lenderId,
+        loanId: loan.id,
+      }, this.state.time);
+    }
+
+    // Log the missed payment
+    const missedLog: LogEntry = {
+      time: this.state.time,
+      type: 'finance',
+      message: `Missed payment on loan ${loan.id}. Status: ${loan.status.toUpperCase()}`,
+      details: { loanId: loan.id, daysLate, status: loan.status },
+    };
+    this.state.log.push(missedLog);
+
+    // Advance next payment due (player still owes, but clock moves)
+    loan.nextPaymentDue += 168; // Next week
   }
 
   // --------------------------------------------------------------------------
