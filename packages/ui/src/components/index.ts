@@ -12,6 +12,9 @@ export * from './ContextPanel'
 export * from './Footer'
 export * from './Layout'
 
+// Utility components
+export * from './Spinner'
+
 // Phase 4 components
 export * from './NewsTicker'
 export * from './ReputationBar'

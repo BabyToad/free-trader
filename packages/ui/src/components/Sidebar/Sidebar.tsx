@@ -2,7 +2,7 @@ import { ReactNode } from 'react'
 import { Icon, IconName } from '../Icon'
 import styles from './Sidebar.module.css'
 
-export type ViewId = 'market' | 'map' | 'ship' | 'crew' | 'missions' | 'factions' | 'news'
+export type ViewId = 'market' | 'map' | 'ship' | 'crew' | 'missions' | 'factions' | 'news' | 'banking'
 
 interface NavItem {
   id: ViewId
@@ -18,7 +18,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'crew', label: 'Crew', icon: 'crew', shortcut: 'C' },
   { id: 'missions', label: 'Missions', icon: 'missions', shortcut: 'I' },
   { id: 'factions', label: 'Factions', icon: 'factions', shortcut: 'F' },
-  { id: 'news', label: 'News', icon: 'news', shortcut: 'W' }
+  { id: 'news', label: 'News', icon: 'news', shortcut: 'W' },
+  { id: 'banking', label: 'Banking', icon: 'credits', shortcut: 'B' }
 ]
 
 interface SidebarProps {

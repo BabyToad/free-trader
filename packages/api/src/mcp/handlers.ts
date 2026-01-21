@@ -128,6 +128,26 @@ function parseCommand(cmdString: string): Command | null {
       };
     case 'ship_upgrades':
       return { type: 'ship_upgrades' };
+    // Banking commands
+    case 'apply_loan':
+      return {
+        type: 'apply_loan',
+        lenderId: parts[1] ?? '',
+        productId: parts[2] ?? '',
+        amount: parseInt(parts[3] ?? '0', 10),
+        termDays: parseInt(parts[4] ?? '0', 10),
+      };
+    case 'pay_loan':
+      return {
+        type: 'pay_loan',
+        loanId: parts[1] ?? '',
+        amount: parts[2] ? parseInt(parts[2], 10) : undefined,
+      };
+    case 'payoff_loan':
+      return {
+        type: 'payoff_loan',
+        loanId: parts[1] ?? '',
+      };
     default:
       return null;
   }

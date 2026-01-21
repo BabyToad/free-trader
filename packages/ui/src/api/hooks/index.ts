@@ -37,3 +37,6 @@ export type { UseContrabandOptions, UseContrabandResult } from './useContraband'
 
 export { useUpgrades, getUpgradesKey } from './useUpgrades'
 export type { UseUpgradesOptions, UseUpgradesResult, DisplayUpgrade, DisplayInstalledUpgrade, DisplayStoredUpgrade } from './useUpgrades'
+
+export { useBanking, getBankingKey } from './useBanking'
+export type { UseBankingOptions, UseBankingResult, DisplayCreditProfile, DisplayScoreFactors, DisplayLoan, DisplayLoanProduct, DisplayLender, CreditTier, LoanStatus, LoanType } from './useBanking'

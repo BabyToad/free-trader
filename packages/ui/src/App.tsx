@@ -27,6 +27,7 @@ import { ShipPurchase } from './views/ShipPurchase'
 import { FactionsView } from './views/FactionsView'
 import { MissionsView } from './views/MissionsView'
 import { NewsView } from './views/NewsView'
+import { BankingView } from './views/BankingView'
 
 // Canvas
 import { StarMap } from './canvas/StarMap'
@@ -329,6 +330,9 @@ function GameView({ onExit }: { onExit: () => void }) {
       )}
       {activeView === 'news' && (
         <NewsView />
+      )}
+      {activeView === 'banking' && (
+        <BankingView />
       )}
 
       {/* Event modal - shown when there are events requiring response */}
